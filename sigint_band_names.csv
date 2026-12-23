@@ -1,0 +1,75 @@
+start_kHz,stop_kHz,label
+530,1700,AM radio stations
+1800,2000,Ham radio (160 m)
+3500,4000,Ham radio (80 m)
+7000,7300,Ham radio (40 m)
+14000,14350,Ham radio (20 m)
+26965,27405,CB radio
+28000,29700,Ham radio (10 m)
+49820,49900,Baby monitor / toy band
+50000,54000,Ham radio (6 m)
+72000,76000,RC model / paging band
+54000,88000,TV channels 2-6
+88000,108000,FM radio stations
+108000,118000,Aircraft nav beacons
+118000,137000,Aircraft radio
+137000,138000,Weather satellites
+138000,144000,Federal / military radio
+144000,148000,Ham radio (2 m)
+148000,150800,Federal / military radio
+151815,151945,MURS band
+154565,154605,MURS band
+156000,162025,Marine radio
+162390,162560,NOAA weather radio
+150000,174000,Business / public safety
+174000,216000,TV channels 7-13
+222000,225000,Ham radio (1.25 m)
+309500,310500,Remote control band
+314000,316000,Key fob / sensor band
+319000,320000,Alarm sensor band
+344500,345500,Alarm sensor band
+389500,390500,Remote control band
+225000,400000,Military aircraft band
+400150,406000,Weather balloons / sats
+406000,406100,Emergency beacons
+406100,420000,Federal government radio
+433050,434790,Key fob / sensor band
+420000,450000,Ham radio (70 cm)
+462537,462738,FRS / GMRS band
+467537,467738,FRS / GMRS band
+450000,470000,Business / public safety
+470000,608000,TV stations
+608000,614000,Astronomy / medical
+758000,768000,FirstNet (public safety)
+788000,798000,FirstNet (public safety)
+769000,775000,Public safety radio
+799000,805000,Public safety radio
+614000,806000,Mobile phone networks
+806000,824000,Business / public safety
+824000,849000,Mobile phone networks
+851000,869000,Business / public safety
+869000,894000,Mobile phone networks
+902000,928000,Meters / sensors (ISM)
+929000,932000,Pagers
+1089000,1091000,Aircraft ADS-B
+1166000,1187000,GPS satellites
+960000,1215000,Aircraft navigation
+1215000,1240000,GPS satellites
+1240000,1300000,Ham radio (23 cm)
+1525000,1559000,Satellite phones / data
+1559000,1610000,GPS satellites
+1610000,1626500,Satellite phones
+1695000,1710000,Weather satellites
+1710000,1780000,Mobile phone networks
+1920000,1930000,Cordless phones (DECT)
+1850000,1995000,Mobile phone networks
+2110000,2200000,Mobile phone networks
+2320000,2345000,Satellite radio
+2400000,2483500,Wi-Fi / Bluetooth band
+2390000,2400000,Ham radio (13 cm)
+2496000,2690000,Mobile phone networks
+3450000,3980000,5G mobile networks
+4940000,4990000,Public safety data
+5150000,5725000,Wi-Fi (5 GHz)
+5725000,5875000,Wi-Fi / drone video
+5925000,7125000,Wi-Fi 6E
