@@ -1,6 +1,24 @@
 # Build RR572-SAT3
 
-Use Linux or Ubuntu under WSL with Git, GNU Make, Python 3, a Python virtual environment, and Arm bare-metal GCC **14.2.1** with matching binutils, newlib-nano and nano.specs. Use an empty checkout. The following commands build and test offline after fetching dependencies. They never open a receiver.
+**Want to install the beta?** [Use the installation guide](docs/FLASHING-RR572.md). You can skip the developer tools below.
+
+## Where to find the code
+
+The top level follows the [tinySA project](https://github.com/erikkaashoek/tinySA). The build uses these paths directly. The two board directories reflect the original project. Beta 1 builds only for **F303**.
+
+| If you’re looking for | Start with |
+| --- | --- |
+| Installer instructions and handheld controls | [Installation](docs/FLASHING-RR572.md) and [handheld guide](docs/SA-2.md) |
+| Startup and USB commands | [main.c](main.c), [sa_cmd.c](sa_cmd.c) |
+| Screen controls, surveys and Watch | [ui.c](ui.c), [sigint_ui.c](sigint_ui.c), [survey.inc](survey.inc), [watch_core.h](watch_core.h) |
+| Receiver and graphs | [sa_core.c](sa_core.c), [plot.c](plot.c), [waterfall.c](waterfall.c) |
+| Build settings and board support | [Makefile](Makefile), [F303 board](NANOVNA_STM32_F303/), [memory layout](STM32F303xC.ld) |
+| Card updates, simulator and tests | [fw_update.c](fw_update.c), [tools](tools/), [simulator](tools/sa_sim.py) |
+| External code | [Dependencies](.gitmodules), [FatFs](FatFs/), [source and notices](#source-and-notices) |
+
+## Build the release
+
+Use Linux or Ubuntu under Windows Subsystem for Linux (WSL) with Git, GNU Make, Python 3, a Python virtual environment, and Arm bare-metal GCC **14.2.1** with matching binutils, newlib-nano and nano.specs. Use an empty checkout. The following commands build and test offline after fetching dependencies. They never open a receiver.
 
 ```sh
 git clone --branch v2.0.0-beta.1 https://github.com/Radio-Recce/radio-recce-sa.git
@@ -26,7 +44,7 @@ python3 -B tools/test_selftest_screen.py build/tinySA4.elf
 sha256sum build/tinySA4.bin build/package/RR572.bin build/package/RadioRecceSA-RR572.zip
 ```
 
-The build creates an unsealed intermediate and a separate package with a completed CRC. Install only the packaged image. The application is 240,564 bytes. Its partition has 5,196 bytes left. Never use a full-chip erase. Compare SHA-256 values before considering an image equivalent to the published one. Toolchain and compression library differences can affect output.
+Use only **build/package/RR572.bin** for installation. The intermediate **build/tinySA4.bin** lacks the final integrity check (CRC). The application is 240,564 bytes. Its partition has 5,196 bytes left. Never use a full-chip erase. Compare SHA-256 values before considering an image equivalent to the published one. Toolchain and compression library differences can affect output.
 
 ```text
 6b966373b95327e5fc0db34d0a7e6bdcd8834107b974472f4e06e55c60fddfb1  build/tinySA4.bin
