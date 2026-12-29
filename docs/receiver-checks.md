@@ -1,0 +1,30 @@
+# Receiver checks and known limits
+
+Updated 29 December 2026
+
+**ZS407 owners should keep the factory firmware.** Two ZS407 receivers had trouble measuring a known signal with the input amplifier switched on. The replacement passed its original checks, then failed later. Restoring its original firmware and calibration did not clear the fault. We still don't know the cause or how often it happens.
+
+## Before changing a ZS405 or ZS406
+
+1. Write down the model, hardware revision and factory firmware version.
+2. Run the [factory self-test](FLASHING-RR572.md#1-check-the-receiver-before-changing-anything) before changing any settings or calibration. Keep a photo of the results.
+3. Stop if a result fails, says **Critical** or is unclear. An update cannot be relied on to fix a failed receiver.
+4. After an update, repeat the same test with the same cable. If anything gets worse, stop and keep both sets of results.
+
+## What we tested
+
+| Version | Evidence |
+| --- | --- |
+| Beta 1 (RR572) | One ZS405 and one ZS406 each passed all 14 internal checks twice. This tells us how those two units performed. |
+| RR573 | We checked 889.8 MHz on a ZS406 with both radio ports empty. Across 20 sweeps we found no steady peak strong enough to judge. An open input can still pick up nearby signals. |
+| RR575 and RR576 | In simulation, the software starts with the amplifier switched out, reduces the input level and turns off the calibration signal. We also tested how it handles failed commands and a lost USB connection. We have yet to measure how the physical switches respond. |
+
+These later changes are outside Beta 1. Software cannot protect the receiver before it starts or guarantee that a strong input is safe. Follow the [manufacturer's input limits](https://tinysa.org/wiki/pmwiki.php?n=TinySA4.Specification).
+
+## Can I trust a peak?
+
+A peak can come from a real signal, the receiver itself or a second copy of a strong signal. The [tinySA Ultra guide](https://tinysa.org/wiki/pmwiki.php?n=TinySA4.Ultra) explains why the built-in filter can struggle with brief or wide signals.
+
+We are testing two checks on a computer using saved readings. One looks for a peak that changes when we reduce the input level. The other looks for two peaks that repeatedly rise and fall together at a spacing expected for that receiver model.
+
+Neither check can prove where a signal came from. **Inconclusive** means we need more evidence. The checks keep the original readings intact. There is no Check Signal button on the handheld yet.

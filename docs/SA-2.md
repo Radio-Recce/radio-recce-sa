@@ -4,7 +4,7 @@
 
 ## Start here
 
-If you still have the original software, [check your model and run the factory self-test](FLASHING-RR572.md#1-check-the-receiver-before-changing-anything) before you change anything. We tested this version on ZS405 and ZS406 handhelds. The ZS407 hardware check is pending.
+If you still have the original software, [check your model and run the factory self-test](FLASHING-RR572.md#1-check-the-receiver-before-changing-anything) before you change anything. We tested this version on ZS405 and ZS406 handhelds. **Do not install on ZS407.** [Read about receiver checks and known limits](receiver-checks.md).
 
 **Protect the RF input.** RF is the antenna socket. Keep transmitters, powered feeds and sources of unknown strength disconnected. The receiver can reduce a strong signal only after it takes a reading. Check the [manufacturer's limits](https://tinysa.org/wiki/pmwiki.php?n=TinySA4.Specification). Independent protection and accuracy tests are still pending.
 

@@ -2,7 +2,7 @@
 
 This update replaces the software that runs your receiver. Read through the steps once before starting. Keep this page open until you’ve checked the new version.
 
-**Check the model under CONFIG > VERSION.** Use this guide only for the tinySA Ultra ZS405 or Ultra+ ZS406 and ZS407. Stop if you have a tinySA Basic or can’t confirm the model.
+**Check the model under CONFIG > VERSION.** Use this guide only for the tinySA Ultra ZS405 or Ultra+ ZS406. **Do not install on ZS407.** [Read why](receiver-checks.md). Stop if you have a tinySA Basic or can’t confirm the model.
 
 | Before you start | What you need |
 | --- | --- |
@@ -10,7 +10,7 @@ This update replaces the software that runs your receiver. Read through the step
 | Save a backup | A computer, a working microSD card and a card reader or USB file transfer. |
 | Install or recover | A USB data cable, even if you plan to install from the card. Some cables only charge. |
 
-We installed Beta 1 over USB on the ZS405 and ZS406 and both passed their internal tests. **ZS407 support is provisional.** We tested this build on a simulated ZS407. An earlier build ran on the handheld.
+We installed Beta 1 over USB on the ZS405 and ZS406 and both passed their internal tests.
 
 Use one receiver at a time. Close any remote-control software.
 

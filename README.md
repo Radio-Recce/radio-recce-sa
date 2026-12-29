@@ -4,7 +4,9 @@
 
 Which radio frequencies are busy here? What’s changed since yesterday? Radio Recce SA helps you answer those questions with a tinySA Ultra or Ultra+. It replaces the software on the handheld and works without a phone or computer once installed.
 
-[**Install Beta 1**](docs/FLASHING-RR572.md) · [Download files](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.1) · [Run your first survey](docs/SA-2.md#your-first-survey)
+**ZS407 installation is on hold.** Keep the factory firmware on this model. [See what we tested and why](docs/receiver-checks.md).
+
+[**Install Beta 1 on ZS405 or ZS406**](docs/FLASHING-RR572.md) · [Download files](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.1) · [Run your first survey](docs/SA-2.md#your-first-survey)
 
 | Pick a task | See which frequencies were active |
 | :---: | :---: |
@@ -19,7 +21,7 @@ Look under **CONFIG > VERSION** on the original firmware. **Stop if you have a t
 | Model | Beta 1 status |
 | --- | --- |
 | Ultra ZS405 and Ultra+ ZS406 | We installed the update over USB and ran all 14 internal checks twice on each model. All passed. |
-| Ultra+ ZS407 | Provisional. We tested this version in the simulator. An earlier version ran on the handheld. |
+| Ultra+ ZS407 | **Do not install.** We are investigating failures with the input amplifier switched on. |
 
 **Before you install**, run the factory self-test and back up your settings and files. If a check fails or you can’t read the result, stop. The [installation guide](docs/FLASHING-RR572.md) walks you through the checks, the update and how to go back.
 
