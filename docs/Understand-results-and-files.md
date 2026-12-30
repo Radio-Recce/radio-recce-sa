@@ -1,8 +1,15 @@
-# Radio Recce SA field reference
+# Understand results and saved files
 
-For RR580 on the **ZS405 and ZS406 only**. Do not install on a ZS407. Start with the [handheld guide](SA-2.md) for setup and a first survey.
+For **ZS405 and ZS406** running Beta 2 (RR580). Do not install on ZS407 or tinySA Basic. [Use your radio](Use-your-radio.md) · [All guides](README.md)
 
-[Survey](#survey-options) · [Compare](#compare-results) · [Watch exercise](#watch-exercise) · [Logs](#watch-log-dates) · [Files and USB](#files-and-usb) · [Recovery](#recovery)
+- [Which survey should I choose?](#survey-options)
+- [How often did the radio hear a signal?](#understand-the-counts)
+- [How do I keep earlier results?](#protect-earlier-results)
+- [What changed since my last survey?](#compare-results)
+- [Which channel was busier?](#watch-exercise)
+- [Why are there two log files?](#watch-log-dates)
+- [Which files should I copy?](#files-and-usb)
+- [What if a file is missing?](#recovery)
 
 ## Survey options
 
@@ -20,9 +27,22 @@ Tap a live row to pause and inspect it. **Back** restores the earlier running or
 
 ### Understand the counts
 
-Each check covers 301 points. The receiver skips an initial settling pass when needed. On a narrower range, the points are closer together. For example, UHF Wide covers 400 to 512 MHz and UHF LMR covers 450 to 470 MHz. They can see the same signal at different times. Treat each preset as a separate observation.
+One **check** is one complete pass across a range. The radio measures 301 points on each pass. A narrow range puts the points closer together. If the radio needs a pass to settle, it leaves that first pass out.
 
-The activity cutoff comes from the first complete sweep. Sort its readings by strength and take the middle one. Add 10 dB, then use whichever is higher, that value or −80 dBm. A middle reading of −95 dBm gives a cutoff of −80 dBm. A middle reading of −85 dBm gives −75 dBm. The **Typical background** shown later averages the middle readings from *all* completed sweeps. The Watch cutoff is separate.
+For example, **UHF Wide** covers 400 to 512 MHz. **UHF LMR** covers 450 to 470 MHz. Both include 460 MHz, but the radio visits them at different times. The results can differ.
+
+### How strong does a signal need to be?
+
+The **cutoff** is the weakest signal the survey counts as active. The radio sets it on the first complete pass. It usually starts at −80 dBm. In a noisy range, it can be higher. Changing the Watch cutoff has no effect on Survey.
+
+| Background on the first pass | What counts as active |
+| --- | --- |
+| −95 dBm | −80 dBm or stronger |
+| −85 dBm | −75 dBm or stronger |
+
+To get the background, put the readings in order from weakest to strongest and take the middle one. The cutoff is 10 dB above that reading or −80 dBm, whichever is higher. **Typical background** on the details page averages those middle readings across all completed passes.
+
+### What do the labels mean?
 
 | Reading | Interpretation |
 | --- | --- |
@@ -32,7 +52,14 @@ The activity cutoff comes from the first complete sweep. Sort its readings by st
 | Less than 1% | At least one check reached the cutoff, but rounding would hide it. |
 | Repeated or Worth checking | A weaker peak repeatedly stood out below the cutoff. Its appearances add no active checks. |
 
-For **Repeated**, the same point must stand out on at least three of ten consecutive checks, at least 16 dB above the band background and 10 dB above the middle of nearby readings. Interference can also meet this rule. Single-range results show up to 24 rows, with active readings first.
+A single range shows up to 24 results, with active ones first. **Repeated** means a weaker peak kept standing out. Interference can do this too.
+
+<details>
+<summary>How the radio decides a peak is repeated</summary>
+
+The same point must stand out on at least three of ten consecutive checks. It must be at least 16 dB above the range background and 10 dB above the middle of the nearby readings.
+
+</details>
 
 **Report** counts each sweep once if any point was active. Several points may qualify together, and adjacent peaks can share a row. Use the report for a range total and individual rows for frequency counts. In **All ranges**, the report counts checked and unchecked presets. Saved surveys retain start time, check counts and early endings. Keep separate notes on pauses and elapsed time.
 
@@ -45,7 +72,7 @@ For **Repeated**, the same point must stand out on at least three of ten consecu
 
 ## Compare results
 
-**Previous** is your starting point. **Current** appears first on screen. Check the UTC start times to make sure you are reading the change in the intended direction. For a fair repeat, keep the duration, location, antenna and receiver settings consistent.
+**Previous** is the survey you chose as a starting point. **Current** is the one you compare it with. The radio shows Current first. Check the UTC start times to make sure you are reading the change in the intended direction. For a fair repeat, keep the duration, location, antenna and receiver settings consistent.
 
 | Goal | Action |
 | --- | --- |
@@ -81,6 +108,8 @@ Channel A led at 44% even though B had the stronger peak. Both were below the cu
 
 ## Watch log dates
 
+The radio uses UTC (world time) for file dates. If a watch crosses midnight UTC, look for two files.
+
 **Settings > Watch & alerts > Log new watches** controls future runs. It starts on. For the current run use **Home > Back to Watch > Back > Log this run**. **Logging** means activity events are being recorded. **SD ERROR** or **Log incomplete** means entries may be missing even if writing resumes. The Spectrum recording interval has no effect on Watch.
 
 Daily files use UTC in `RRSA/LOGS/EVyyyymmdd.CSV`. **Home** leaves Watch running. **End watch** closes its log. A manual log that paused during Watch can resume afterward. Stop that log under **Settings > Storage** before correcting the clock.
@@ -89,9 +118,11 @@ If you changed the date during a run, keep both daily files. The start entry can
 
 ## Files and USB
 
+**To open a survey again on the radio, keep the RRS file. To read the results on a computer, open the CSV in a spreadsheet.** Copy both when you back up the card.
+
 | File | What it contains |
 | --- | --- |
-| Survey CSV and RRS | Computer-readable results and a same-model survey copy. RR580 opens RRS2 files. Older RRS1 files cannot be reopened. |
+| Survey CSV and RRS | CSV holds the summary. RRS reopens the survey on the same model. RR580 opens RRS2 files. Older RRS1 files cannot be reopened. |
 | REC CSV | One Spectrum session. F rows list frequencies in Hz, S rows hold levels and E rows describe events such as pauses or changes. |
 | SUMMARY.CSV | Watch totals, cutoff, peak and timing. A blank peak means no checks. A blank last hit means no active checks. |
 | WATCH.CSV and WATCH.BAK | The channel list and its previous copy after replacement. |
@@ -108,4 +139,4 @@ For live control, leave USB file transfer off. **Controlled by app** means a con
 
 1. For a missing file, check **Settings > Storage > Data files** and **Check space**. Return to Home and reopen the list after a card change. **No files** means the list is empty. A card error needs investigation.
 2. Back up the entire card separately from **Settings > Device > Backup and recovery**. A settings backup includes calibration. Restore only a trusted backup from the same unit. Tapping the same file twice confirms the restore. Restart afterward.
-3. For a failed update, follow the [firmware recovery instructions](FLASHING-RR580.md). For a failed self-test, follow [receiver checks and known limits](receiver-checks.md). Never erase calibration to clear a failure. Self-test resets the live sweep limits. Select your range again before recording.
+3. For a failed update, see [how to restore the original software](Install-Radio-Recce-SA.md#go-back-to-the-original-software). For a failed self-test, follow [receiver checks and known limits](receiver-checks.md). Never erase calibration to clear a failure. Self-test resets the live sweep limits. Select your range again before recording.

@@ -1,19 +1,16 @@
-# Radio Recce SA 2.0 handheld guide
+# Use your radio
 
-**RR580 for tinySA Ultra ZS405 and Ultra+ ZS406 only. Do not install on the ZS407 or tinySA Basic.** If you have a ZS407, keep the factory firmware. See [receiver checks and known limits](receiver-checks.md).
-
-**Before installing**, follow the [installation and recovery guide](FLASHING-RR580.md). Test the receiver on its original firmware first. Stop if any result is unclear or fails.
-
-For detailed [survey limits, comparisons, a Watch exercise, file formats and recovery](field-reference.md), see the field reference.
+**Radio Recce SA Beta 2 (RR580) is for ZS405 and ZS406 only.** Do not install on a ZS407 or tinySA Basic. [Check your model and install](Install-Radio-Recce-SA.md) · [All guides](README.md)
 
 ## Start here
 
-Keep transmitters, powered feeds and signals of unknown strength disconnected from the RF input. Automatic attenuation reduces the input level after a reading. A sudden strong signal can arrive before the receiver reacts.
+You should see six buttons on **Home**. If you see a graph, tap **Home**. Check your version under **Settings > Device > About device**.
 
-1. Confirm your model and version in **Home > Settings > Device > About device**.
-2. Check the date and time against a trusted UTC clock. **Z** means UTC. **Set UTC in Settings** or **UTC?** warns that the clock may have reset. Check both values even if there is no warning. Plugging in USB alone does not set the clock.
-3. If needed, stop recording and logging, then open **Settings > Device > Date and time**. Enter the date as **YYMMDD** and time as **HHMMSS**. Changing the clock leaves old timestamps unchanged.
-4. Insert a working microSD card to save results. Check **Settings > Storage > Check space**. Wait for confirmation after every save.
+1. **Check the clock.** The radio uses UTC, the same clock worldwide. A **Z** after a time also means UTC. Compare the date and time with a UTC clock, especially if you see **Set UTC in Settings** or **UTC?**. Connecting a USB cable won't set it.
+2. **Correct it if needed.** Stop recording and logging first. Open **Settings > Device > Date and time**. For example, enter **260705** for July 5, 2026 and **143000** for 2:30 pm UTC. Older files keep their original times.
+3. **Check the memory card.** To save results, insert a microSD card with the radio off. Turn it on and tap **Settings > Storage > Check space**.
+
+Keep transmitters, powered antenna feeds and signals of unknown strength disconnected. The radio may react too late to protect itself.
 
 | From Home | Use it to |
 | --- | --- |
@@ -30,33 +27,46 @@ On Home, **Help** is at the top right. On most menus, **Back** is at the top rig
 
 ## Run a survey
 
-1. With a suitable antenna connected, tap **Survey > All ranges > Quick** for a first look. Wait for results or tap **End** to keep completed checks. Overlapping ranges can show the same signal twice.
-2. Tap a busy range and choose **30 Sec**. If you already know the range, start with **Survey > One range**. **Spectrum range** uses the live limits. **Custom range** changes those limits as you edit them.
-3. Tap a frequency in the ranked results. Read the activity count and peak strength. **Details** shows the background and threshold. **Live spectrum** opens a fresh view around that frequency. Tap **Back** at the lower left to return.
-4. Choose **Save survey > Save to SD**. The receiver saves a spreadsheet file (CSV) and a survey file (RRS) that you can reopen on the same model. Wait for the save to finish.
+Start with a simple question. **Which frequency did my radio hear most often?**
+
+1. Connect a suitable antenna. Tap **Survey > All ranges > Quick**. Wait for the list. The busiest ranges appear first. If you tap **End**, you keep the checks that finished.
+2. Tap a busy range and choose **30 Sec**. If you already know where to listen, start with **Survey > One range** and choose a preset instead.
+3. Tap the first frequency. Look at how often it was active and how strong it got. Tap **Details** for more information.
+4. To see what's happening there now, tap **Live spectrum**. Tap **Back** at the lower left to return to your survey.
+5. Return to the results list. Tap **Save survey > Save to SD** and wait for confirmation. The radio saves two copies. Open the **CSV** in a spreadsheet or reopen the **RRS** on the same radio model.
+
+**No activity?** Check whether the screen says **No data** or shows a number of checks. They mean different things. Overlapping ranges can also show the same signal twice. [More ways to choose a range](Understand-results-and-files.md#survey-options)
 
 ### Read the results
 
-A **check** is one complete pass across the range. A survey counts a reading as active when it reaches the higher of −80 dBm or 10 dB above the middle reading of the first full pass. A range counts once per check if any point qualifies.
+![Example survey showing activity on 20 of 25 checks](images/survey-results.png)
 
-- **3 of 100 checks** means the receiver saw activity on three passes. Brief signals can fall between checks. This percentage cannot tell you how long someone transmitted.
-- **0%** means no checks reached the cutoff for that reading. **No data** means no full checks finished. **Partial** means a timed survey ended early.
-- **Repeated** flags a weaker peak that stood out several times below the cutoff. It adds no active checks.
-- **Peak strength** is the strongest reading seen. A less negative number is stronger. For example, −75 dBm is stronger than −90 dBm.
-- **Typical background** averages the middle reading across the range from each pass. A peak at −75 dBm is **35 dB above** a background of −110 dBm. That comparison covers the whole range.
-- **Resolution bandwidth** is the width of the receiver filter. A narrower filter can help separate nearby peaks. 30,000 Hz equals 30 kHz.
+**20 of 25 checks** means the radio passed through that range 25 times and saw activity on 20 passes. That's 80% of the checks. It doesn't mean someone talked for 80% of the time. A short signal can come and go between passes.
 
-**Report** counts checks with any activity. Several frequencies can be active during one check, so adding the rows can overcount.
+| On the screen | What it means |
+| --- | --- |
+| Peak strength | The strongest reading. For numbers below zero, **−75 dBm is stronger than −90 dBm**. |
+| Typical background | The usual signal level across the range. A peak at −75 dBm is 35 dB above a background of −110 dBm. |
+| Active threshold | How strong a signal has to be to count. A noisy range can raise this limit. |
+| Repeated | A weaker peak stood out several times. It didn't reach the level needed to count as active. |
+| 0% | Checks finished, but none reached that level. |
+| No data | No complete check finished. |
+| Partial | A timed survey ended early. |
+| Resolution bandwidth | How wide a slice the radio checks at a time. Narrower slices can separate close signals. 30,000 Hz is 30 kHz. |
+
+**Report** counts a pass once even if several frequencies were active. Adding up the rows can count a pass twice. [How the radio counts activity](Understand-results-and-files.md#understand-the-counts)
 
 ### Find earlier work
 
-Look for the small clock on buttons. **Survey > Recent** holds the latest single-range and all-range results. **RAM only** means switching off loses that result. **Survey > Saved surveys** reopens a saved copy. Check the range and UTC start time before replacing anything. **Cancel** keeps your work.
+Look for the small clock on buttons. **Survey > Recent** holds the latest single-range and all-range results. **RAM only** means you’ll lose that result when you switch off. Save it first. **Survey > Saved surveys** reopens a saved copy. Check the range and UTC start time before replacing anything. **Cancel** keeps your work.
 
 ## Check a signal with Auto ID
 
-For an ordinary single-range survey, tap **Auto ID Off** on the duration page to turn it on, then choose a time. The receiver can spend about 22 seconds on each of up to three eligible peaks after the survey. **Stop Auto ID** keeps completed checks. Automatic checks skip comparisons, all-range surveys, early endings and ranges with sample spacing over 400 kHz.
+**What kind of signal might this be?** Tap **Identify** on a result, or **Recheck** to try again. Tap the answer to read why the radio suggested it. A label like **Likely** is a guess based on a pattern. The radio can't tell you who sent the signal or decode the message.
 
-On a result, tap **Identify** or **Recheck** for a fresh reading. Tap the label for an explanation. A **Likely** label suggests a signal pattern. It cannot establish who sent it or decode a message. The activity percentage tells you how often the receiver saw activity. It gives no confidence score. Saved surveys retain the readings without the ID labels.
+To try this automatically, choose **Survey > One range**, pick a range and tap **Auto ID Off** to turn it on before choosing a time. After the survey the radio can spend about 22 seconds each on up to three peaks. Tap **Stop Auto ID** to keep the checks that finished.
+
+Auto ID skips comparisons, all-range surveys, surveys you end early and ranges where the radio checks points more than 400 kHz apart. The activity percentage tells you how often the radio saw a signal, not how certain the guess is. Saved surveys keep the readings without these guesses.
 
 ### When reception is poor
 
@@ -75,7 +85,7 @@ A survey can record a peak that has faded by the time you tap **Identify**.
 
 For a fresh comparison, open **Compare > Saved surveys**, select a survey and choose a duration. Keep the antenna, location and receiver settings consistent. Use the same duration when possible.
 
-For two saved single-range surveys, open the first in **Survey > Saved surveys**. Choose **Saved > Set as Previous** or **Replace Previous**. Open the second and choose **Saved > Compare to Previous**. The limits, resolution and cutoff must match.
+For two saved single-range surveys, open the first in **Survey > Saved surveys**. Choose **Saved > Set as Previous** or **Replace Previous**. Open the second and choose **Saved > Compare to Previous**. Both surveys must cover the same frequencies and use the same resolution and activity threshold.
 
 **What changed?** shows Current first. Check both UTC times. **Current only**, **Previous only** and **Both** tell you which survey flagged each reading. A signal could have been weaker or missed during the other run. Tap a row to compare peak levels. **Compare > View changes** reopens the compatible pair in memory without a new scan. Save each survey you want to keep before switching off.
 
@@ -90,7 +100,7 @@ Tap the band name or frequency at the top center to select a preset. For your ow
 
 ### Review a brief signal
 
-The waterfall shows recent sweeps, one row per pass. Tap a blip to pause at its frequency and time. You can also tap **Pause** or press the wheel once. New readings stop while paused.
+The scrolling color strip below the graph is the **waterfall**. Each row shows one pass across the range. Tap a blip to pause at its frequency and time. You can also tap **Pause** or press the wheel once. New readings stop while paused.
 
 1. In **TIME**, turn the wheel to move between rows. An unlocked marker follows the strongest point on each row.
 2. Press once for **FREQ**. Turn the wheel to move across the same row and lock a frequency.
@@ -122,12 +132,12 @@ Tap the upper-left icons during live sweeps or hold the wheel to open frequency 
 
 Tap **Record** on live Spectrum to save measurements across the entire displayed range. **Pause** stops new samples. **Home** leaves recording active. Return to Spectrum, tap **Stop rec** and wait for confirmation.
 
-**Settings > Storage > Record interval** starts at **Each sweep**. Longer intervals use less card space and can miss brief activity. The recording follows the displayed trace, including **Keep peaks**. It contains no audio or video. Open **Tools > Recordings** for file details and read the CSV on a computer.
+A sweep is one pass across the graph. **Settings > Storage > Record interval** starts at **Each sweep**. Longer intervals use less card space and can miss brief activity. The recording follows the displayed trace, including **Keep peaks**. It contains no audio or video. Open **Tools > Recordings** for file details and read the CSV on a computer.
 
 ## Watch channels
 
 1. Choose **Watch > My channels > Type frequency** or add a reading from Spectrum. The list uses the SD card and holds up to eight entries.
-2. Tap **Start watch**. **Meters** shows one bar per channel. The lower number shows the latest reading and the upper number holds the strongest reading. A reading at or above the cutoff counts as active.
+2. Tap **Start watch**. **Meters** shows one bar per channel. The lower number shows the latest reading and the upper number holds the strongest reading. The cutoff is the minimum strength that counts as active.
 3. Tap **Last 20 s** to see the strongest check each second, newest on the right. A blank column means no check that second. Tap a channel for **Channel details**. The activity percentage covers the entire run.
 4. Tap **End watch** to finish. **Save CSV** adds a summary to `SUMMARY.CSV`. **Watch > Watch results** recalls the last run in memory. Save before changing channels, starting a new run or turning off.
 

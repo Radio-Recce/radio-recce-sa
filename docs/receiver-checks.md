@@ -1,24 +1,30 @@
-# Receiver checks and known limits
+# Check your radio before and after an update
 
-**RR580 is for the tinySA Ultra ZS405 and Ultra+ ZS406 only. Do not install on the ZS407 or tinySA Basic.** Two ZS407 units had trouble measuring a known signal with the input amplifier on. The cause is unresolved. Keep the factory firmware on the ZS407.
+**ZS405 or ZS406?** [Run the built-in test](#before-and-after-an-update) before changing any settings. Keep a photo so you can compare the results afterward.
+
+**ZS407 or tinySA Basic? Do not install Beta 2.** Keep the original software.
+
+[Installation steps](Install-Radio-Recce-SA.md) · [All guides](README.md)
 
 ## Why the ZS407 is on hold
 
-We saw the same symptom on two ZS407 receivers. With the input amplifier switched on, a known signal became too weak to measure reliably. The replacement passed its initial factory checks. When it later failed, restoring its original firmware and calibration did not clear the fault.
+Two ZS407 radios had the same problem. They could pick up a known test signal. When we switched on the part that boosts weak signals (the amplifier), the signal nearly disappeared.
 
-We have not identified a failed component or established whether hardware, firmware or conditions at the antenna contributed. Two receivers cannot tell us how common this is.
+The replacement radio passed its first tests. After the problem appeared, we put back the original software and calibration settings. The problem remained.
 
-We now record a factory self-test before changing a receiver and repeat it after the update. We also check how the software starts the amplifier, sets the input level and handles errors. Those checks cannot prove the hardware is protected. We are keeping the ZS407 out of the beta while we investigate.
+We don't know what caused it or how common it is. We haven't confirmed a faulty part. We're checking how the software turns the amplifier on and off, how it reduces strong signals and what happens when a command fails. These checks can't tell us whether the hardware is protected.
 
-**If you own a ZS407, keep the factory firmware.** If you already saw a failure, save the test numbers, exact messages and firmware versions. Please do not install this beta to reproduce it.
+**Keep the original software on your ZS407.** If you've seen a failure, save the test numbers, exact messages and software versions. Please don't install this beta to try to reproduce the problem.
 
 ## Before and after an update
 
-1. Record the model, hardware revision and firmware. Save open work and note your sweep limits. **Leaving self-test resets the live sweep to the model's default range.** Select your original range again afterward.
-2. With power off, disconnect the antenna and all other RF connections. Connect **CAL** directly to **RF** on the same receiver with a short SMA jumper. Leave it connected through the test.
-3. Before changing firmware, settings or calibration, run the factory **CONFIG > SELF TEST**. On Radio Recce SA, use landscape and open **Settings > RF calibration > Self test > Run self test**. Let it run. If it pauses, note the message and follow the prompt.
-4. Photograph the results before dismissing them. **Self test complete** means the sequence ended. Check that all 14 rows say **Pass**, including tests 10 and 14. Stop on **Fail**, **Critical**, **Waiting** or any unreadable result. Check the jumper before repeating with a known-good cable. Do not erase calibration to clear a failure.
-5. After a clean baseline, follow the [installation and recovery guide](FLASHING-RR580.md). Repeat the test with the same jumper and compare all rows. If a result gets worse, stop and keep both records. When finished, dismiss the results, switch off and remove the jumper before connecting an antenna.
+1. Save your work. Photograph the version screen and write down the start and stop frequencies. The test can change your range.
+2. Switch the radio off. Remove the antenna and all other connections to the two round sockets. Join **CAL** to **RF** on this radio with the short screw-on cable. Turn it back on.
+3. On the original software tap **CONFIG > SELF TEST**. On Radio Recce SA, use the wide screen layout and tap **Settings > RF calibration > Self test > Run self test**.
+4. Follow the prompts. Photograph the results before closing the screen. **All 14 lines must say Pass**, including 10 and 14. “Self test complete” only means the test ended.
+5. If everything passed, follow the [installation steps](Install-Radio-Recce-SA.md#2-keep-a-way-back). After installing, repeat the test with the same cable. Compare the results with your first photo. After a pass, switch off, remove the cable and select your original range when you turn the radio back on.
+
+**Saw Fail, Critical, Waiting or an unclear result?** Stop. Switch off and check the cable. Repeat with a cable you know works. If the problem remains, keep both photos. Don't install an update, erase calibration or rely on new readings until you know why the test failed.
 
 ## What we verified
 
@@ -30,11 +36,15 @@ We also verified Home Help, Back and all three display modes on both test units 
 
 ## Can I trust a peak?
 
-A peak may come from an outside signal, interference or the receiver itself. The experimental [Check signal](SA-2.md#check-signal) action gives one clue. Even a real signal can give **Inconclusive**. The jumper check above used separate computer measurements and does not establish how accurately the handheld classifies peaks.
+A peak may come from an outside signal, interference or the receiver itself. The experimental [Check signal](Use-your-radio.md#check-signal) action gives one clue. Even a real signal can give **Inconclusive**. The jumper check above used separate computer measurements and does not establish how accurately the handheld classifies peaks.
 
 Keep transmitters, powered feeds and sources of unknown strength disconnected. Automatic attenuation can react only after a reading. If the screen freezes or shows **RF error**, disconnect the RF feed, switch off and keep a record of the fault. Avoid further measurements until you have resolved it.
 
 ## Earlier tests
+
+<details>
+<summary>Test results from older software versions</summary>
+
 
 | Version | Evidence |
 | --- | --- |
@@ -46,3 +56,5 @@ Keep transmitters, powered feeds and sources of unknown strength disconnected. A
 | RR575 and RR576 in simulation | The software starts with the amplifier switched out, reduces the input level and turns off the calibration signal. We also tested how it handles failed commands and a lost USB connection. We have yet to measure how the physical switches respond. |
 
 These later changes are outside Beta 1. Software cannot protect the receiver before it starts or guarantee that a strong input is safe. Follow the [manufacturer's input limits](https://tinysa.org/wiki/pmwiki.php?n=TinySA4.Specification).
+
+</details>

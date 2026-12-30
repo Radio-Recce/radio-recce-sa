@@ -45,7 +45,7 @@ The top level follows the [tinySA project](https://github.com/erikkaashoek/tinyS
 
 | If you’re looking for | Start with |
 | --- | --- |
-| Installer instructions and handheld controls | [Installation](docs/FLASHING-RR580.md) and [handheld guide](docs/SA-2.md) |
+| Installer instructions and handheld controls | [Installation](docs/Install-Radio-Recce-SA.md) and [handheld guide](docs/Use-your-radio.md) |
 | Startup and USB commands | [main.c](main.c), [sa_cmd.c](sa_cmd.c) |
 | Screen controls, surveys and Watch | [ui.c](ui.c), [sigint_ui.c](sigint_ui.c), [survey.inc](survey.inc), [watch_core.h](watch_core.h) |
 | Receiver and graphs | [sa_core.c](sa_core.c), [plot.c](plot.c), [waterfall.c](waterfall.c) |
