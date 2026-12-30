@@ -2,6 +2,16 @@
 
 **RR580 is for the tinySA Ultra ZS405 and Ultra+ ZS406 only. Do not install on the ZS407 or tinySA Basic.** Two ZS407 units had trouble measuring a known signal with the input amplifier on. The cause is unresolved. Keep the factory firmware on the ZS407.
 
+## Why the ZS407 is on hold
+
+We saw the same symptom on two ZS407 receivers. With the input amplifier switched on, a known signal became too weak to measure reliably. The replacement passed its initial factory checks. When it later failed, restoring its original firmware and calibration did not clear the fault.
+
+We have not identified a failed component or established whether hardware, firmware or conditions at the antenna contributed. Two receivers cannot tell us how common this is.
+
+We now record a factory self-test before changing a receiver and repeat it after the update. We also check how the software starts the amplifier, sets the input level and handles errors. Those checks cannot prove the hardware is protected. We are keeping the ZS407 out of the beta while we investigate.
+
+**If you own a ZS407, keep the factory firmware.** If you already saw a failure, save the test numbers, exact messages and firmware versions. Please do not install this beta to reproduce it.
+
 ## Before and after an update
 
 1. Record the model, hardware revision and firmware. Save open work and note your sweep limits. **Leaving self-test resets the live sweep to the model's default range.** Select your original range again afterward.
