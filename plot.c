@@ -749,7 +749,15 @@ cell_drawline(int x0, int y0, int x1, int y1, pixel_t c)
   y1*=CELLWIDTH;
   while (1) {
     if ((uint32_t)x0 < CELLWIDTH)
-      cell_buffer[y0 + x0]|= c;
+    {
+#ifdef __SIGINT__
+      if (sigint_sunlight) {
+        cell_buffer[y0+x0]=c;
+        if (y0+CELLWIDTH<CELLHEIGHT*CELLWIDTH) cell_buffer[y0+x0+CELLWIDTH]=c;
+      } else
+#endif
+        cell_buffer[y0+x0]|=c;
+    }
     if (x0 == x1 && y0 == y1)
       return;
     int e2 = err;
@@ -2623,29 +2631,6 @@ void plot_capture_colors(void)
 
 #ifdef __SIGINT__
 static int16_t sigint_wf_floor_x4 = -1;   // smoothed waterfall noise floor (row x4), -1 = unknown
-
-// Waterfall colour for strength s (0 .. 255): 32 steps through the wf0 .. wf5 tokens
-// (day: deep blue, blue, cyan, yellow, orange, red; night: black to red)
-uint16_t sigint_wf_color(int s)
-{
-  static uint16_t lut[32];
-  static int8_t lut_night = -1;
-  if (lut_night != (int8_t)sigint_night) {
-    lut_night = sigint_night;
-    for (int q = 0; q < 32; q++) {
-      int pos = q * 5 * 256 / 31, seg = pos >> 8, fr = pos & 255;
-      if (seg >= 5) { seg = 4; fr = 256; }
-      uint32_t a = ui_token_hex(T_WF0 + seg, sigint_night), b = ui_token_hex(T_WF0 + seg + 1, sigint_night);
-      int r = (((a >> 16) & 255) * (256 - fr) + ((b >> 16) & 255) * fr) >> 8;
-      int g = (((a >> 8) & 255) * (256 - fr) + ((b >> 8) & 255) * fr) >> 8;
-      int bl = ((a & 255) * (256 - fr) + (b & 255) * fr) >> 8;
-      lut[q] = RGB565(r, g, bl);
-    }
-  }
-  if (s < 0) s = 0;
-  if (s > 255) s = 255;
-  return lut[s >> 3];
-}
 
 // The waterfall's colour scale in the gutter: six steps, HI at the top, LO at the bottom
 void sigint_draw_wf_scale(void)

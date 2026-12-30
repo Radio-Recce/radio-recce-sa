@@ -214,7 +214,7 @@
                                      PIN_PUPDR_FLOATING(5) |         \
                                      PIN_PUPDR_FLOATING(6) |         \
                                      PIN_PUPDR_FLOATING(7) |         \
-                                     PIN_PUPDR_PULLUP(8U) | \
+                                     PIN_PUPDR_PULLDOWN(GPIO_LNA) | \
                                      PIN_PUPDR_FLOATING(GPIO_UART_TX) |         \
                                      PIN_PUPDR_FLOATING(GPIO_UART_RX) | \
                                      PIN_PUPDR_FLOATING(GPIOA_USB_DM) | \
@@ -230,7 +230,7 @@
                                      PIN_ODR_LOW(5) |              \
                                      PIN_ODR_HIGH(6) |             \
                                      PIN_ODR_HIGH(7) |             \
-                                     PIN_ODR_HIGH(8U) |     \
+                                     PIN_ODR_LOW(GPIO_LNA) |     \
                                      PIN_ODR_LOW(GPIO_UART_TX) |             \
                                      PIN_ODR_LOW(GPIO_UART_RX) | \
                                      PIN_ODR_HIGH(GPIOA_USB_DM) |   \

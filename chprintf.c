@@ -33,7 +33,12 @@
 #include <math.h>
 
 
+#ifdef TINYSA4
+// Keep the field image within its flash reserve, including RF fault handling.
+#pragma GCC optimize ("Os")
+#else
 #pragma GCC optimize ("Og")
+#endif
 
 
 // Enable [flags], support:

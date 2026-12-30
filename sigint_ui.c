@@ -1,7 +1,7 @@
 /*
  * Radio Recce SA: drawing kit for the 2026-12 UI redesign.
  *
- * Colour tokens (day and night, 1:1), the two new faces (Barlow Semi Condensed for labels,
+ * Colour tokens (Normal, Night and Sunlight), the two new faces (Barlow Semi Condensed for labels,
  * B612 Mono for readouts) as 1-bit bitmaps, the one-colour icons, and the few shapes the
  * design is built from: rounded boxes with an outline, the jog-highlight ring, toggles,
  * radio dots and status chips. Everything is drawn opaque, once, straight to the LCD;
@@ -16,37 +16,59 @@
 #include "field_pixels.h"
 
 // ---- colour tokens ------------------------------------------------------------------
-// Values from the design's token table. Night: shades of pure red only.
-static const uint32_t tok_day[T_COUNT] = {
-  [T_BG] = 0x0B1219, [T_SURFACE] = 0x14202B, [T_SURFACE_HI] = 0x24323F, [T_OUTLINE] = 0x526778,
-  [T_TEXT] = 0xE8EEF2, [T_TEXT2] = 0xA9B8C6, [T_ACCENT] = 0xFFD230, [T_ON_ACCENT] = 0x0B1219,
-  [T_WARNING] = 0xFF6B4A, [T_ALARM] = 0xFF6B4A, [T_REC] = 0xFFD230, [T_TRACE] = 0xFFD230,
-  [T_GRID] = 0x1E2A36, [T_MARKER] = 0xE8EEF2, [T_FOCUS] = 0xFFD230, [T_OK] = 0x30D158,
-  [T_WF0] = 0x000A40, [T_WF1] = 0x0050C8, [T_WF2] = 0x00B4B4, [T_WF3] = 0xE6E600,
-  [T_WF4] = 0xFF8200, [T_WF5] = 0xFF2000,
-};
-static const uint32_t tok_night[T_COUNT] = {
-  [T_BG] = 0x000000, [T_SURFACE] = 0x080000, [T_SURFACE_HI] = 0x380000, [T_OUTLINE] = 0x760000,
-  [T_TEXT] = 0xFF0000, [T_TEXT2] = 0xDF0000, [T_ACCENT] = 0xFF0000, [T_ON_ACCENT] = 0x000000,
-  [T_WARNING] = 0xD80000, [T_ALARM] = 0xFF0000, [T_REC] = 0xFF0000, [T_TRACE] = 0xFF0000,
-  [T_GRID] = 0x300000, [T_MARKER] = 0xFF0000, [T_FOCUS] = 0xFF0000, [T_OK] = 0xDF0000,
-  [T_WF0] = 0x000000, [T_WF1] = 0x300000, [T_WF2] = 0x760000, [T_WF3] = 0x980000,
-  [T_WF4] = 0xD00000, [T_WF5] = 0xFF0000,
-};
-uint16_t tk[T_COUNT];
+// Expand six colour stops to the same 32 RGB565 samples at compile time.
+// Paused history reads the indices back from the display.
+#define CHANNEL(a,b,shift,f) ((((a>>shift)&255)*(256-(f))+((b>>shift)&255)*(f))>>8)
+#define MIX(a,b,q) RGB565(CHANNEL(a,b,16,(q)*1280/31%256), \
+                          CHANNEL(a,b,8,(q)*1280/31%256), CHANNEL(a,b,0,(q)*1280/31%256))
+#define SIX(a,b,q) MIX(a,b,q),MIX(a,b,q+1),MIX(a,b,q+2),MIX(a,b,q+3),MIX(a,b,q+4),MIX(a,b,q+5)
+#define THEME(a,b,c,d,e,f,...) { {__VA_ARGS__, \
+  RGBHEX(a),RGBHEX(b),RGBHEX(c),RGBHEX(d),RGBHEX(e),RGBHEX(f)}, \
+  {RGBHEX(a),SIX(a,b,1),SIX(b,c,7),SIX(c,d,13),SIX(d,e,19),SIX(e,f,25),RGBHEX(f)} }
 
-static inline uint16_t hex565(uint32_t h) { return RGBHEX(h); }
+static const struct {
+  uint16_t colors[T_COUNT], waterfall[32];
+} themes[] = {
+  // Normal
+  THEME(0x000A40,0x0050C8,0x00B4B4,0xE6E600,0xFF8200,0xFF2000,
+    RGBHEX(0x0B1219), RGBHEX(0x14202B), RGBHEX(0x24323F), RGBHEX(0x526778),
+    RGBHEX(0xE8EEF2), RGBHEX(0xA9B8C6), RGBHEX(0xFFD230), RGBHEX(0x0B1219),
+    RGBHEX(0xFF6B4A), RGBHEX(0xFF6B4A), RGBHEX(0xFFD230), RGBHEX(0xFFD230),
+    RGBHEX(0x1E2A36), RGBHEX(0xE8EEF2), RGBHEX(0xFFD230), RGBHEX(0x30D158)),
+  // Night
+  THEME(0x000000,0x300000,0x760000,0x980000,0xD00000,0xFF0000,
+    RGBHEX(0x000000), RGBHEX(0x080000), RGBHEX(0x380000), RGBHEX(0x760000),
+    RGBHEX(0xFF0000), RGBHEX(0xDF0000), RGBHEX(0xFF0000), RGBHEX(0x000000),
+    RGBHEX(0xD80000), RGBHEX(0xFF0000), RGBHEX(0xFF0000), RGBHEX(0xFF0000),
+    RGBHEX(0x300000), RGBHEX(0xFF0000), RGBHEX(0xFF0000), RGBHEX(0xDF0000)),
+  // Sunlight
+  THEME(0xEEF6FF,0xC4DCF0,0x0085BB,0x00AC76,0xFFAC00,0xCB0015,
+    RGBHEX(0xFFFFFF), RGBHEX(0xFFFFFF), RGBHEX(0xC9DCEC), RGBHEX(0x122231),
+    RGBHEX(0x000000), RGBHEX(0x12202A), RGBHEX(0x003994), RGBHEX(0xFFFFFF),
+    RGBHEX(0xA51000), RGBHEX(0xA51000), RGBHEX(0x9C0800), RGBHEX(0x002480),
+    RGBHEX(0xB1C1CC), RGBHEX(0x820000), RGBHEX(0x00226C), RGBHEX(0x005B27)),
+};
+#undef THEME
+#undef SIX
+#undef MIX
+#undef CHANNEL
+
+uint16_t tk[T_COUNT];
+static const uint16_t *waterfall_colors;
 
 __attribute__((noinline,used,externally_visible)) void ui_theme(bool night)
 {
-  const uint32_t *t = night ? tok_night : tok_day;
-  for (int i = 0; i < T_COUNT; i++)
-    tk[i] = hex565(t[i]);
+  sigint_night=night;
+  unsigned mode=night ? 1 : sigint_sunlight ? 2 : 0;
+  memcpy(tk,themes[mode].colors,sizeof tk);
+  waterfall_colors=themes[mode].waterfall;
 }
 
-uint32_t ui_token_hex(int t, bool night)
+uint16_t sigint_wf_color(int s)
 {
-  return (night ? tok_night : tok_day)[t];
+  if (s<0) s=0;
+  if (s>255) s=255;
+  return waterfall_colors[s>>3];
 }
 
 // ---- fills and boxes -------------------------------------------------------------------
@@ -74,6 +96,7 @@ static bool in_rrect(int xx, int yy, int w, int h, int r)
 void ui_box(int x, int y, int w, int h, int r, int bw, uint16_t border, uint16_t fill, uint16_t outside)
 {
   if (w <= 0 || h <= 0) return;
+  if (sigint_sunlight && bw==1 && w>28 && h>28) bw=2;
   int edge = r > bw ? r : bw;
   if (2 * edge > h) edge = (h + 1) / 2;
   int ir = r - bw; if (ir < 0) ir = 0;
@@ -303,7 +326,12 @@ void ui_button(int x, int y, int w, int h, int icon, const char *label, const sf
   case UB_WARN:    fill = edge = tk[T_WARNING]; fg = tk[T_ON_ACCENT]; break;
   case UB_PRESSED: fill = tk[T_SURFACE_HI]; edge = tk[T_TEXT]; break;
   case UB_BACK:    fill = tk[T_BG]; edge = tk[T_TEXT2]; bw = 2; break;
-  case UB_DIM:     fg = tk[T_TEXT2]; break;
+  case UB_DIM:
+    if (label) {
+      fill = tk[T_BG];
+      fg = edge = sigint_sunlight ? RGBHEX(0x717C86) : tk[T_OUTLINE];
+    }
+    break;
   }
   int r = 6;
   if (focus) {

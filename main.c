@@ -42,6 +42,11 @@ static BaseSequentialStream *shell_stream;
 // A stopped USB client must not own the LCD or the sweep thread indefinitely.
 // ChibiOS here omits timed channel methods. Use the USB output queue directly.
 static volatile bool bulk_failed;
+#ifdef __SIGINT__
+// USB interrupts only post cancellation. The sweep thread owns the RF bus.
+static volatile bool host_rf_lost;
+static volatile bool host_lna, host_cal;
+#endif
 #ifdef RRSA_CLOCK_LAB
 static volatile uint32_t sa_epoch;
 extern volatile uint32_t rrh_clock_tag;
@@ -60,6 +65,13 @@ void shell_usb_lost(void)
   if (config._mode & _MODE_SERIAL) return;
 #endif
   bulk_failed = true;
+  // Listen and trigger waits can run indefinitely with the local UI on.
+  // Release USB-owned controls in the sweep thread, never in the ISR.
+  bool wake = false;
+#ifdef __SIGINT__
+  host_rf_lost = true;
+  wake = host_lna || host_cal;
+#endif
 #ifdef __REMOTE_DESKTOP__
   auto_capture = false;
   if (remote_mouse_down == REMOTE_PRESS || remote_mouse_down == REMOTE_TAP)
@@ -68,8 +80,9 @@ void shell_usb_lost(void)
 #ifdef __UI_OFF__
   // A fast reconnect can hide the inactive state, even while drawing "ui off".
   usb_restore_ui = true;
-  if (ui_off) operation_requested |= OP_CONSOLE;
+  wake = wake || ui_off;
 #endif
+  if (wake) operation_requested |= OP_CONSOLE;
 }
 
 static bool shell_write(const void *data, size_t len)
@@ -221,6 +234,16 @@ systime_t restart_interval = 0;
 static THD_WORKING_AREA(waThread1, 768);
 bool has_esd = false;
 #endif
+#ifdef __SIGINT__
+static void release_host_rf(void)
+{
+  if (!host_rf_lost) return;
+  host_rf_lost = false;
+  if (host_lna) field_input(true);
+  if (host_cal) set_refer_output(-1);
+}
+#endif
+
 // Run the console command the shell thread handed over. Always in the sweep thread, so a command
 // never uses the LCD at the same time as the screen (two threads on the SPI DMA hang the tinySA).
 // ui_wait: called from a loop that waits for the user (keypad, version screen, "touch to continue"),
@@ -245,6 +268,11 @@ void shell_run_pending(bool ui_wait)
     operation_requested &= ~OP_CONSOLE;
   }
   chSysUnlock();
+#ifdef __SIGINT__
+  // Check after consuming OP_CONSOLE. A loss before the lock is now
+  // handled here, and a later interrupt can still wake the next sweep.
+  release_host_rf();
+#endif
 
   if (local_func) {
     if (!ui_wait)                  // a UI wait loop keeps a pending touch or lever event
@@ -258,6 +286,9 @@ void shell_run_pending(bool ui_wait)
       survey_leave();  // restore the analyzer before the host borrows it
 #endif
     local_func(shell_nargs - 1, &shell_args[1]);
+#ifdef __SIGINT__
+    release_host_rf();  // The host can go away during the command itself.
+#endif
 
     if (!bulk_failed && (ui_wait || operation_requested == OP_NONE))
       shell_printf(VNA_SHELL_PROMPT_STR);
@@ -2487,6 +2518,9 @@ VNA_SHELL_FUNCTION(cmd_recall)
     if (caldata_recall(id) == -1)
       shell_printf("Err, default load\r\n");
   }
+#ifdef __SIGINT__
+  rf_idle();
+#endif
   update_frequencies();
   redraw_request |= REDRAW_CAL_STATUS;
   return;
@@ -2681,6 +2715,11 @@ VNA_SHELL_FUNCTION(cmd_marker)
   if (argv[0][0] == '?')
     goto usage;
   redraw_request |= REDRAW_MARKER;
+#ifdef __SIGINT__
+  // Selecting a marker or changing tracking can also change the Lock button.
+  // Let the sweep thread redraw the toolbar with the frequency strip.
+  redraw_request |= REDRAW_FREQUENCY;
+#endif
   if (get_str_index(argv[0], "off") == 0) {
     active_marker = MARKER_INVALID;
     for (t = 0; t < MARKERS_MAX; t++)
@@ -3114,7 +3153,7 @@ static const VNAShellCommand commands[] =
     {"waitscan"    , cmd_waitscan    , CMD_RUN_IN_LOAD},                                 // This lets the sweep continue
     {"repeat"      , cmd_repeat      , CMD_RUN_IN_LOAD},
     {"status"      , cmd_status      , CMD_RUN_IN_LOAD},
-    {"caloutput"   , cmd_caloutput   , CMD_RUN_IN_LOAD},
+    {"caloutput"   , cmd_caloutput   , CMD_WAIT_MUTEX},
     {"save"        , cmd_save        , CMD_RUN_IN_LOAD},
     {"recall"      , cmd_recall      , CMD_WAIT_MUTEX | CMD_RUN_IN_LOAD},
     {"trace"       , cmd_trace       , CMD_WAIT_MUTEX | CMD_RUN_IN_LOAD},
@@ -3199,7 +3238,7 @@ static const VNAShellCommand commands[] =
 #ifndef __SIGINT_NO_LAB__
     { "avoid", cmd_avoid,    CMD_WAIT_MUTEX | CMD_RUN_IN_LOAD },
 #endif
-    { "lna", cmd_lna,    CMD_WAIT_MUTEX | CMD_RUN_IN_LOAD },
+    { "lna", cmd_lna,    CMD_WAIT_MUTEX },
     { "direct", cmd_direct, CMD_WAIT_MUTEX | CMD_RUN_IN_LOAD },
 #endif
 #ifdef __ULTRA__
@@ -3973,7 +4012,8 @@ int main(void)
 #endif
   ili9341_init();
   PULSE
-  #ifdef  __LCD_BRIGHTNESS__
+  // Wait for the saved mode before lighting the panel in the field build.
+  #if defined(__LCD_BRIGHTNESS__) && !defined(__SIGINT__)
     // Backlight on only now the screen is cleared: a panel in reset or before its init
     // shows white (the ZS405 panel, ZS406/ZS407 stay black)
     lcd_setBrightness(DEFAULT_BRIGHTNESS);
@@ -3986,6 +4026,10 @@ int main(void)
   PULSE
 #ifdef __DISABLE_HOT_INSERT__
   sd_card_inserted_at_boot = SD_Inserted();
+#endif
+#ifdef __SIGINT__
+  PE4302_init();
+  PE4302_Write_Byte(60);  // Protect bypass before SD or radio startup can block.
 #endif
   disk_initialize(0);
   SI4463_init_rx();             // Needed bacause calldata recall may change SI4463 parameters

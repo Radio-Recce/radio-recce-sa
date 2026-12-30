@@ -2468,6 +2468,9 @@ static UI_FUNCTION_ADV_CALLBACK(menu_load_preset_acb)
     if (data == 0)
       reset_settings(setting.mode);  // Restore factory defaults
   }
+#ifdef __SIGINT__
+  rf_idle();
+#endif
   menu_preset_loaded(old_mode);
 }
 
@@ -5997,26 +6000,7 @@ static const menuitem_t menu_selftest_confirm[] = {
   { MT_NONE,     0, NULL, menu_back} // next-> menu_back
 };
 
-// Brightness as big preset tiles (the stock dialog could only be left with the jog wheel)
-static UI_FUNCTION_ADV_CALLBACK(menu_sigint_brightness_acb)
-{
-  (void)item;
-  static const uint8_t levels[] = { 5, 15, 30, 50, 70, 100 };
-  uint8_t v = levels[data < sizeof levels ? data : sizeof levels - 1];
-  if (b) {
-    plot_printf(b->text, sizeof b->text, "%d%%", v);
-    b->icon = config._brightness == v ? BUTTON_ICON_GROUP_CHECKED : BUTTON_ICON_GROUP;
-    return;
-  }
-  config._brightness = v;
-  if (!sigint_night)                    // night mode keeps its own low backlight;
-    lcd_setBrightness(v);               // this becomes the level used when it is switched off
-  config_save();
-}
-static const menuitem_t menu_sigint_brightness[] = {
-  { MT_ADV_CALLBACK | MT_REPEATS, DATA_STARTS_REPEATS(0, 6), MT_CUSTOM_LABEL, menu_sigint_brightness_acb },
-  { MT_NONE, 0, NULL, menu_back} // next-> menu_back
-};
+static const menuitem_t menu_sigint_light[];
 #endif
 
 static const menuitem_t menu_config[] = {
@@ -6040,7 +6024,7 @@ static const menuitem_t menu_config[] = {
   { MT_KEYPAD, KM_REPEAT,       "SAMPLE REP\n\b%s",    "1..10000"},
 #ifdef __LCD_BRIGHTNESS__
 #ifdef __SIGINT__
-  { MT_SUBMENU,  0, "BRIGHTNESS",   menu_sigint_brightness},
+  { MT_SUBMENU,  0, "BRIGHTNESS",   menu_sigint_light},
 #else
   { MT_ADV_CALLBACK, 0, "BRIGHTNESS\n \b%d%%", menu_brightness_acb},
 #endif
@@ -6109,7 +6093,6 @@ static const menuitem_t menu_display[] = {
   { MT_SUBMENU,     0,             "SWEEP\nACCURACY",  menu_sweep_speed},
   { MT_ADV_CALLBACK,0,             "ROTATE\nDISPLAY",    menu_flip_acb},
 #ifdef __SIGINT__
-  { MT_ADV_CALLBACK,0,             "SCREEN\n\b%s",     menu_sigint_portrait_acb},
   { MT_ADV_CALLBACK,0,             "Auto hide",       menu_sigint_hidebar_acb},
 #endif
 #ifdef TINYSA4
@@ -6578,12 +6561,11 @@ static bool sigint_portrait_switch(bool portrait)
 static UI_FUNCTION_ADV_CALLBACK(menu_sigint_portrait_acb)
 {
   (void)item;
-  (void)data;
   if (b) {
-    b->param_1.text = sigint_portrait ? "PORTRAIT" : "LANDSCAPE";
+    if (sigint_portrait==data) b->bg=LCD_MENU_ACTIVE_COLOR;
     return;
   }
-  sigint_portrait_switch(!sigint_portrait);   // menu_invoke() redraws the page
+  sigint_portrait_switch(data);
 }
 
 static UI_FUNCTION_ADV_CALLBACK(menu_sigint_hidebar_acb)
@@ -6607,79 +6589,45 @@ bool sigint_set_portrait(bool portrait)
   return ok;
 }
 
-// ---- NIGHT MODE ---------------------------------------------------------------
-// Red-on-black palette for the main screen and tiles plus a very low backlight.
-// The on/off state lives in bit 0 of config.dummy (unused by stock firmware), so
-// the saved config layout does not change. The palette is rebuilt from the flag
-// at boot, so a night palette written by a later config_save() is harmless.
-bool sigint_night = false;
-#define SIGINT_NIGHT_FLAG   1u
-#define SIGINT_NIGHT_BRIGHT 4                 // default % backlight at night
-// The chosen night backlight % lives in bits 8..15 of config.dummy (0 = default).
-#define SIGINT_NIGHT_LVL_SHIFT 8
-#define SIGINT_NIGHT_LVL_MASK  (0xFFu << SIGINT_NIGHT_LVL_SHIFT)
-static const uint8_t sigint_night_levels[] = { 1, 2, 4, 8, 15, 30 };
+// Keep the RR572 configuration layout. Bit 0 and byte 1 still belong to Night.
+// Sunlight uses bit 6 and byte 3. Byte 2 contains the recording interval.
+#define SIGINT_NIGHT_FLAG 1u
+#define SIGINT_SUN_FLAG 64u
+bool sigint_night, sigint_sunlight;
 
-static uint8_t sigint_night_bright(void)
+static uint8_t display_brightness(void)
 {
-  uint8_t v = (config.dummy & SIGINT_NIGHT_LVL_MASK) >> SIGINT_NIGHT_LVL_SHIFT;
-  return (v == 0 || v > 100) ? SIGINT_NIGHT_BRIGHT : v;
+  if (sigint_night || sigint_sunlight) {
+    uint8_t level=config.dummy >> (sigint_night ? 8 : 24);
+    return level && level<=100 ? level : sigint_night ? 4 : 100;
+  }
+  return config._brightness;
 }
-
-static const uint16_t sigint_day_palette[MAX_PALETTE] = LCD_DEFAULT_PALETTE;
-static const uint16_t sigint_night_palette[MAX_PALETTE] = {
-  [LCD_BG_COLOR         ] = RGB565(0,0,0),
-  [LCD_FG_COLOR         ] = RGB565(255,0,0),
-  [LCD_GRID_COLOR       ] = RGB565(80,0,0),
-  [LCD_MENU_COLOR       ] = RGB565(40,0,0),
-  [LCD_MENU_TEXT_COLOR  ] = RGB565(255,0,0),
-  [LCD_MENU_ACTIVE_COLOR] = RGB565(110,0,0),
-  [LCD_TRACE_1_COLOR    ] = RGB565(255,0,0),
-  [LCD_TRACE_2_COLOR    ] = RGB565(200,0,0),
-  [LCD_TRACE_3_COLOR    ] = RGB565(170,0,0),
-  [LCD_TRACE_4_COLOR    ] = RGB565(130,0,0),
-  [LCD_NORMAL_BAT_COLOR ] = RGB565(170,0,0),
-  [LCD_LOW_BAT_COLOR    ] = RGB565(255,0,0),
-  [LCD_TRIGGER_COLOR    ] = RGB565(150,0,0),
-  [LCD_RISE_EDGE_COLOR  ] = RGB565(160,0,0),
-  [LCD_FALLEN_EDGE_COLOR] = RGB565(70,0,0),
-  [LCD_SWEEP_LINE_COLOR ] = RGB565(140,0,0),
-  [LCD_BW_TEXT_COLOR    ] = RGB565(130,0,0),
-  [LCD_INPUT_TEXT_COLOR ] = RGB565(255,0,0),
-  [LCD_INPUT_BG_COLOR   ] = RGB565(30,0,0),
-  [LCD_BRIGHT_COLOR_BLUE] = RGB565(200,0,0),
-  [LCD_BRIGHT_COLOR_RED ] = RGB565(255,0,0),
-  [LCD_BRIGHT_COLOR_GREEN]= RGB565(220,0,0),
-  [LCD_DARK_GREY        ] = RGB565(90,0,0),
-  [LCD_LIGHT_GREY       ] = RGB565(150,0,0),
-  [LCD_HAM_COLOR        ] = RGB565(30,0,0),
-  [LCD_GRID_VALUE_COLOR ] = RGB565(170,0,0),
-  [LCD_M_REFERENCE      ] = RGB565(255,0,0),
-  [LCD_M_DELTA          ] = RGB565(255,0,0),
-  [LCD_M_NOISE          ] = RGB565(200,0,0),
-  [LCD_M_DEFAULT        ] = RGB565(255,0,0),
-};
 
 void sigint_apply_theme(void)
 {
-  sigint_night = (config.dummy & SIGINT_NIGHT_FLAG) != 0;
-  memcpy(config.lcd_palette, sigint_night ? sigint_night_palette : sigint_day_palette, sizeof config.lcd_palette);
-  // UI redesign: the stock palette entries take the design tokens, so stock screens
-  // (forms, file browser, traces 2-4 aside) match the new look in both themes
-  ui_theme(sigint_night);
-  static const uint8_t map[][2] = {
-    {LCD_BG_COLOR, T_BG}, {LCD_FG_COLOR, T_TEXT}, {LCD_GRID_COLOR, T_GRID}, {LCD_MENU_COLOR, T_SURFACE},
-    {LCD_MENU_TEXT_COLOR, T_TEXT}, {LCD_MENU_ACTIVE_COLOR, T_SURFACE_HI}, {LCD_TRACE_1_COLOR, T_TRACE},
-    {LCD_NORMAL_BAT_COLOR, T_TEXT}, {LCD_LOW_BAT_COLOR, T_ALARM}, {LCD_TRIGGER_COLOR, T_ALARM},
-    {LCD_RISE_EDGE_COLOR, T_OUTLINE}, {LCD_FALLEN_EDGE_COLOR, T_OUTLINE}, {LCD_BW_TEXT_COLOR, T_TEXT2},
-    {LCD_INPUT_TEXT_COLOR, T_TEXT}, {LCD_INPUT_BG_COLOR, T_SURFACE}, {LCD_BRIGHT_COLOR_BLUE, T_ACCENT},
-    {LCD_BRIGHT_COLOR_RED, T_ALARM}, {LCD_BRIGHT_COLOR_GREEN, T_ACCENT}, {LCD_DARK_GREY, T_TEXT2},
-    {LCD_LIGHT_GREY, T_TEXT2}, {LCD_HAM_COLOR, T_SURFACE}, {LCD_GRID_VALUE_COLOR, T_TEXT2},
-    {LCD_M_REFERENCE, T_MARKER}, {LCD_M_DELTA, T_MARKER}, {LCD_M_NOISE, T_MARKER}, {LCD_M_DEFAULT, T_MARKER},
+  sigint_sunlight=(config.dummy & (SIGINT_NIGHT_FLAG | SIGINT_SUN_FLAG))==SIGINT_SUN_FLAG;
+  ui_theme(config.dummy & SIGINT_NIGHT_FLAG);
+  // Stock screens share the same colors. Preserve the secondary traces
+  // and sweep line used by the older LCD drawing routines.
+  static const uint8_t map[MAX_PALETTE] = {
+    T_BG,T_TEXT,T_GRID,T_SURFACE,T_TEXT,T_SURFACE_HI,T_TRACE,T_OK,T_FOCUS,T_ALARM,
+    T_TEXT,T_ALARM,T_ALARM,T_OUTLINE,T_OUTLINE,T_OK,T_TEXT2,T_TEXT,T_SURFACE,
+    T_ACCENT,T_ALARM,T_ACCENT,T_TEXT2,T_TEXT2,T_SURFACE,T_TEXT2,
+    T_MARKER,T_MARKER,T_MARKER,T_MARKER
   };
-  for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
-    config.lcd_palette[map[i][0]] = tk[map[i][1]];
-  lcd_setBrightness(sigint_night ? sigint_night_bright() : config._brightness);
+  for (unsigned i=0;i<MAX_PALETTE;i++)
+    config.lcd_palette[i]=tk[map[i]];
+  static const uint16_t extra[][4]={
+    {RGB565(64,255,64),RGB565(255,0,255),RGB565(255,64,64),RGB565(0,255,0)},
+    {RGB565(200,0,0),RGB565(170,0,0),RGB565(130,0,0),RGB565(140,0,0)}
+  };
+  if (!sigint_sunlight) {
+    memcpy(&config.lcd_palette[LCD_TRACE_2_COLOR],extra[sigint_night],6);
+    config.lcd_palette[LCD_SWEEP_LINE_COLOR]=extra[sigint_night][3];
+  }
+  sigint_readout_force=true;
+  lcd_setBrightness(display_brightness());
 }
 
 // Boot screen: the Radio Recce logo, centred, in day colours or night reds at the night
@@ -6770,49 +6718,6 @@ void sigint_boot_logo_hold(void)
   systime_t gone = chVTGetSystemTimeX() - sigint_logo_shown;
   if (gone < MS2ST(SIGINT_LOGO_MS))
     chThdSleep(MS2ST(SIGINT_LOGO_MS) - gone);
-}
-
-static void sigint_night_repaint(void)
-{
-  request_to_redraw_grid();
-  redraw_request |= REDRAW_AREA | REDRAW_FREQUENCY | REDRAW_CAL_STATUS | REDRAW_BATTERY;
-  if (ui_mode == UI_NORMAL) {           // repaint everything in the new colours now
-    redraw_frame();
-    if (setting.waterfall || setting.level_meter)
-      set_level_meter_or_waterfall();   // restart the waterfall in the new palette
-  }                                     // (from the menu, closing it repaints everything)
-}
-
-// Brightness uses the saved night levels when night mode is on.
-static UI_FUNCTION_ADV_CALLBACK(menu_sigint_night_level_acb)
-{
-  (void)item;
-  uint8_t v = sigint_night_levels[data < sizeof sigint_night_levels ? data : sizeof sigint_night_levels - 1];
-  if (b) {
-    plot_printf(b->text, sizeof b->text, "NIGHT\n\b%d%%", v);
-    b->icon = sigint_night_bright() == v ? BUTTON_ICON_GROUP_CHECKED : BUTTON_ICON_GROUP;
-    return;
-  }
-  bool was_night = sigint_night;
-  config.dummy = (config.dummy & ~SIGINT_NIGHT_LVL_MASK) | ((uint32_t)v << SIGINT_NIGHT_LVL_SHIFT) | SIGINT_NIGHT_FLAG;
-  sigint_apply_theme();
-  config_save();
-  if (!was_night)
-    sigint_night_repaint();             // menu_invoke() then redraws the tiles
-}
-
-static UI_FUNCTION_ADV_CALLBACK(menu_sigint_night_acb)
-{
-  (void)item;
-  (void)data;
-  if (b) {
-    b->icon = sigint_night ? BUTTON_ICON_CHECK : BUTTON_ICON_NOCHECK;
-    return;
-  }
-  config.dummy ^= SIGINT_NIGHT_FLAG;
-  sigint_apply_theme();
-  config_save();
-  sigint_night_repaint();
 }
 
 // ---- SWEEP ALARM ----------------------------------------------------------------
@@ -7321,7 +7226,7 @@ void sigint_draw_readout(void)
     return;
   static char last[96];
   static uint8_t last_mode = 0xFF;
-  static bool last_alarm, last_night;
+  static bool last_alarm;
   char f[2][12], lv[2][12], lu[2][12], key[96];
   int mk[2], n = 0;
   for (int i = 0; i < MARKER_COUNT && n < 2; i++)
@@ -7329,10 +7234,9 @@ void sigint_draw_readout(void)
       mk[n++] = i;
   uint8_t mode = n == 2 ? 2 : 1;
   if (wd_state) {
-    if (sigint_readout_force || last_mode!=3 || last_night!=sigint_night) {
+    if (sigint_readout_force || last_mode!=3) {
       sigint_readout_force=false;
       last_mode=simple_header=3;
-      last_night=sigint_night;
       ui_fill(0,0,LCD_WIDTH,OFFSETY,tk[T_BG]);
       sigint_chips_force=true;
       sigint_draw_status();
@@ -7367,7 +7271,7 @@ void sigint_draw_readout(void)
     n = 1;
     sf = fr; sv = sigint_raw_peak; srel = false; sidx = sigint_raw_peak_idx;
   }
-  char band[34] = "Hint ", sfq[16] = "";
+  char band[28] = "", sfq[16] = "";
   const char *sword = "";
   int sbars = 0;
   if (mode == 1 && sigint_simple()) {
@@ -7377,7 +7281,7 @@ void sigint_draw_readout(void)
       spectrum_caption(setting.listen?"LISTENING":key,setting.listen?T_ACCENT:T_OK);
     }
     mode = 4;
-    simple_band(sf, band+5, sizeof band-5);
+    simple_band(sf, band, sizeof band);
     sbars = simple_strength(sv, srel ? 0 : simple_floor(strace, sidx), srel, &sword);
     plot_printf(sfq, sizeof sfq, "%s MHz", f[0]);
     plot_printf(f[0], sizeof f[0], "%d", sbars+10*pinned()+20*setting.listen);           // in the key, so a change repaints
@@ -7386,13 +7290,12 @@ void sigint_draw_readout(void)
   }
   plot_printf(key, sizeof key, "%d|%s|%s|%s|%s|%s|%s", mode, f[0], lv[0], lu[0], n > 1 ? f[1] : (mode == 4 ? sfq : ""), n > 1 ? lv[1] : "", n > 1 ? lu[1] : "");
   if (simple_reveal_on && !simple_revealed()) sigint_readout_force=true;
-  if (!simple_reveal_on && last_mode==mode && !sigint_readout_force && last_alarm == sigint_alarm_active && last_night == sigint_night &&
+  if (!simple_reveal_on && last_mode==mode && !sigint_readout_force && last_alarm == sigint_alarm_active &&
       strcmp(last, key) == 0)
     return;
-  bool clear = sigint_readout_force || mode != last_mode || last_night != sigint_night;
+  bool clear = sigint_readout_force || mode != last_mode;
   sigint_readout_force = false;
   last_alarm = sigint_alarm_active;
-  last_night = sigint_night;
   last_mode = mode;
   simple_header=mode==4 || mode==5 ? mode : 0;
   strcpy(last, key);
@@ -8292,22 +8195,42 @@ static const menuitem_t menu_sigint_info[] = {
   { MT_NONE, 0, NULL, menu_back} // next-> menu_back
 };
 
-// One brightness page for day and night: the level tiles set whichever mode is on.
+// Display selects a mode directly (0..2). Brightness changes its level (3..8).
 static UI_FUNCTION_ADV_CALLBACK(menu_sigint_light_acb)
 {
-  if (sigint_night) { menu_sigint_night_level_acb(item, data, b); return; }
-  menu_sigint_brightness_acb(item, data, b);
-  if (b) {
-    char v[8];
-    plot_printf(v, sizeof v, "%s", b->text);
-    plot_printf(b->text, sizeof b->text, "DAY\n\b%s", v);
+  (void)item;
+  static const char *const names[]={"Normal","Sunlight","Night"};
+  static const uint8_t flags[]={0,SIGINT_SUN_FLAG,SIGINT_NIGHT_FLAG};
+  static const uint8_t levels[][6]={{5,15,30,50,70,100},{1,2,4,8,15,30}};
+  if (data<3) {
+    if (b) strcpy(b->text,names[data]);
+    if (data==(sigint_night ? 2 : sigint_sunlight)) {
+      if (b) b->bg=LCD_MENU_ACTIVE_COLOR;
+      return;
+    }
+    if (b) return;
+    config.dummy=(config.dummy & ~(SIGINT_NIGHT_FLAG|SIGINT_SUN_FLAG)) | flags[data];
+  } else {
+    uint8_t v=levels[sigint_night][data-3];
+    if (b) plot_printf(b->text,sizeof b->text,"%d%%",v);
+    if (v==display_brightness()) {
+      if (b) b->bg=LCD_MENU_ACTIVE_COLOR;
+      return;
+    }
+    if (b) return;
+    if (sigint_night || sigint_sunlight) {
+      unsigned shift=sigint_night ? 8 : 24;
+      config.dummy=(config.dummy & ~(255u<<shift)) | ((uint32_t)v<<shift);
+    } else config._brightness=v;
   }
+  sigint_apply_theme();
+  config_save();
+  request_to_redraw_grid();
 }
 
 static const menuitem_t menu_sigint_light[] = {
-  { MT_ADV_CALLBACK, 0, "Night mode", menu_sigint_night_acb},
-  { MT_ADV_CALLBACK | MT_REPEATS, DATA_STARTS_REPEATS(0, 6), MT_CUSTOM_LABEL, menu_sigint_light_acb },
-  { MT_NONE, 0, NULL, menu_back} // next-> menu_back
+  { MT_ADV_CALLBACK | MT_REPEATS, DATA_STARTS_REPEATS(3,6), MT_CUSTOM_LABEL, menu_sigint_light_acb },
+  { MT_NONE,0,NULL,menu_back }
 };
 
 // VIEW: how the screen looks (the old TOOLS > DISPLAY, minus the sweep settings).
@@ -8326,17 +8249,23 @@ static UI_FUNCTION_ADV_CALLBACK(graph_style)
 }
 static const menuitem_t menu_graph[] = {
   { MT_ADV_CALLBACK | MT_REPEATS,DATA_STARTS_REPEATS(0,5),MT_CUSTOM_LABEL,graph_style },
+  { MT_ADV_CALLBACK,1,"Level line",menu_settings_draw_line_acb },
+  { MT_KEYPAD,KM_GRIDLINES,"Grid lines","3 to 20 divisions. 0 sets 10" },
+  { MT_NONE,0,NULL,menu_back }
+};
+static const menuitem_t menu_layout[] = {
+  { MT_ADV_CALLBACK,0,"Landscape",menu_sigint_portrait_acb },
+  { MT_ADV_CALLBACK,1,"Portrait",menu_sigint_portrait_acb },
+  { MT_ADV_CALLBACK,0,"Flip screen",menu_flip_acb },
   { MT_NONE,0,NULL,menu_back }
 };
 static const menuitem_t menu_sigint_view[] = {
-  { MT_SUBMENU,0,"Day / Night\bBrightness",menu_sigint_light },
+  { MT_ADV_CALLBACK | MT_REPEATS,DATA_STARTS_REPEATS(0,3),MT_CUSTOM_LABEL,menu_sigint_light_acb },
+  { MT_SUBMENU,0,"Brightness\b%d%%",menu_sigint_light },
+  { MT_SUBMENU,0,"Layout\bRotate & flip",menu_layout },
   { MT_SUBMENU,0,"Graph style\bView options",menu_graph },
   { MT_ADV_CALLBACK,0,"Simple mode",menu_sigint_simple_acb },
-  { MT_ADV_CALLBACK,0,"Layout\n\b%s",menu_sigint_portrait_acb },
-  { MT_ADV_CALLBACK,0,"Flip screen",menu_flip_acb },
   { MT_ADV_CALLBACK,0,"Auto hide",menu_sigint_hidebar_acb },
-  { MT_ADV_CALLBACK,1,"Level line",menu_settings_draw_line_acb },
-  { MT_KEYPAD,KM_GRIDLINES,"Grid lines","3 to 20 divisions. 0 sets 10" },
   { MT_CALLBACK,CONFIG_MENUITEM_TOUCH_CAL,"Touch\ncalibration",menu_config_cb },
   { MT_NONE,0,NULL,menu_back }
 };
@@ -8461,7 +8390,7 @@ static const menuitem_t menu_sigint_setup[] = {
   { MT_NONE,0,NULL,menu_back }
 };
 static const menuitem_t menu_device[] = {
-  { MT_SUBMENU,0,"Display\bDay / Night",menu_sigint_view },
+  { MT_SUBMENU,0,"Display\bModes and layout",menu_sigint_view },
   { MT_SUBMENU,0,"Receiver Info\bSweep controls",menu_sigint_info },
   { MT_SUBMENU,0,"Watch & alerts\bCutoff and log",menu_watch_options },
   { MT_SUBMENU,0,"Storage\bSD and USB",menu_sigint_sd },
@@ -10690,7 +10619,7 @@ static const char *tile_heading(const menuitem_t *menu)
     {menu_sigint_bands_vu,"Amateur VHF/UHF"},{menu_sigint_watchlist,"My channels"},
     {menu_watch_options,"Watch & alerts"},{watch_confirm,"Discard run?"},{watch_edit,"Keep results?"},
     {watch_empty,"No watch results"},{menu_sigint_watch,"Watch"},
-    {menu_sigint_view,"Display"},{menu_sigint_light,"Day / Night"},
+    {menu_sigint_view,"Display"},{menu_sigint_light,"Brightness"},{menu_layout,"Layout"},
     {data_files,"Data files"},
     {menu_device,"Settings"},{menu_rbw,"Resolution"},{menu_atten,"Attenuation"},{menu_sweep_speed,"Sweep speed"},
     {menu_reflevel,"Top level"},{menu_sigint_setup,"Device"},{menu_date_time,"UTC - stop logging first"},
@@ -10970,6 +10899,7 @@ static void field_help(const menuitem_t *m)
   if (m==menu_calibrate_normal || m==menu_calibrate_harmonic) m=menu_calibrate;
   if (m==menu_summary && !sigint_watch_scanning) m=watch_confirm;
   static const struct { const menuitem_t *menu; const char *text; } local[]={
+    {menu_layout, GUIDE(layout, "Layout\nChoose Landscape or Portrait. Flip screen turns it 180 degrees.")},
     {menu_backup, GUIDE(backup, "Backup and recovery\nBack up settings and calibration. Only restore this unit. Tap twice to replace settings. Restart after restore.")},
     {menu_sigint_setup, GUIDE(hardware, "Device\nCheck UTC first. Boot to Spectrum skips Home. Update in landscape.")},
     {ultra_confirm, GUIDE(ultra_range, "Ultra mode\nEnable keeps Ultra on. Brief or wide signals may show false peaks. Recheck a narrower range.\nTurn Ultra off in Settings > RF calibration.")},
@@ -10991,9 +10921,9 @@ static void field_help(const menuitem_t *m)
   };
   static const struct { const menuitem_t *menu; const char *text; unsigned slot; uint32_t crc; } optional[]={
     {menu_device, GUIDE(device, "Settings\nDisplay controls the screen. Receiver Info adjusts the sweep. Watch & alerts sets the cutoff.\nStorage manages files. For UTC use Device > Date and time. Device also handles startup and backups. RF calibration affects readings."), HELP_device},
-    {menu_graph, GUIDE(graph, "Graph style\nThe waterfall shows recent sweeps. Large meter replaces it with a level display. Trace only gives the graph more space."), HELP_graph},
-    {menu_sigint_view, GUIDE(display, "Display\nGraph style selects the waterfall or meter. Level line shows the Watch cutoff without changing it. Grid lines set the number of divisions. Touch calibration aligns taps."), HELP_display},
-    {menu_sigint_light, GUIDE(light, "Day / Night\nSwitch Night mode on for red or off for Day. Choose brightness for that mode. Each keeps its own setting."), HELP_light},
+    {menu_graph, GUIDE(graph, "Graph style\nPick a trace, waterfall or meter. The waterfall shows recent sweeps. Level line shows the Watch cutoff without changing it. Use Grid lines to choose the number of divisions."), HELP_graph},
+    {menu_sigint_view, GUIDE(display, "Display\nTap Normal for a dark screen, Sunlight for a light screen or Night for red. Each mode remembers its brightness. Layout rotates or flips the screen. Graph style changes the graph and grid. Touch calibration aligns taps."), HELP_display},
+    {menu_sigint_light, GUIDE(light, "Brightness\nTap a percentage to change brightness for the selected mode. Higher numbers make the screen brighter. The receiver remembers this level after power off. Back returns to Display."), HELP_light},
     {data_files, GUIDE(files, "Data files\nRecordings lists Spectrum files by last change. All CSV files includes renamed files on the card root.\nTap for date and size. Manage files in Settings under Storage."), HELP_files},
     {menu_hunt_options, GUIDE(hunt_options, "Marker tools\nPrepare a marker before Hunt. Follow strongest moves the marker. Narrow and Widen change the view. Send queues a frequency without confirming reception."), HELP_hunt_options},
     {menu_sweep_speed, GUIDE(speed, "Sweep speed\nNormal is the usual choice. Fast checks the range sooner. Precise gives the receiver more time to settle.\nSweep time shows the measured duration of one pass."), HELP_speed},
@@ -11110,7 +11040,8 @@ static int tile_layout(const menuitem_t *menu, bool *back_last,int *cols,int *ro
     *back_last=false;
     n=menu==menu_summary?sigint_watch_n:n-1;
   }
-  tile_grid(n,cols,rows);
+  if (menu==menu_sigint_view) *cols=*rows=3;
+  else tile_grid(n,cols,rows);
   if (*top && n<=3) {
     *cols=sigint_portrait?1:n;
     *rows=sigint_portrait?n:1;
@@ -11230,6 +11161,10 @@ static void draw_menu_tiles(const menuitem_t *menu, uint32_t mask)
       text = button.text;
     } else
       text = m->label;
+    if (m->reference==menu_sigint_light) {
+      plot_printf(button.text,sizeof button.text,text,display_brightness());
+      text=button.text;
+    }
     if (MT_MASK(m->type) == MT_KEYPAD) {
       const menuitem_t *k = m;
 #ifdef __BURST__
@@ -11276,7 +11211,9 @@ static void draw_menu_tiles(const menuitem_t *menu, uint32_t mask)
     bool focus = i == selection && kind != UT_TITLE;
     int cell = (back_last && i == n - 1) ? cells - 1 : confirmation_cell(menu,i);
     int x = x0 + (cell % cols) * px, y = top + (cell / cols) * py;
-    if (m==menu_summary) watch_tile(x,y,tw,th,sub_item,focus);
+    if (m->reference==menu_sigint_light_acb || m->reference==menu_sigint_portrait_acb)
+      ui_button(x,y,tw,th,-1,text,menu==menu_sigint_view && !sigint_portrait ? &sfont_m22 : &sfont_s14,on ? UB_ON : UB_NORMAL,focus);
+    else if (m==menu_summary) watch_tile(x,y,tw,th,sub_item,focus);
     else if (m->reference==open_watch_results ||
              (m->reference==menu_sdcard_browse_cb && m->data==FMT_RECORDINGS))
       ui_button(x,y,tw,th,SI_CLOCK,text,
@@ -11361,7 +11298,7 @@ __attribute__((noinline,noclone)) static void menu_apply_touch_tiles(int touch_x
 // ===[SIGINT BOTTOM BAR]========================================================
 // Live and history share the first four actions.
 enum { BAR_HOME, BAR_PAUSE, BAR_PEAK, BAR_ZOOM, OLDER, NEWER,
-       BAR_BACK, BAR_TOOLS, BAR_BAND, AUDIO_TOGGLE, ADD, CANCEL, HUNT_TONE, HUNT_RESET, HUNT_STOP, BAR_RECORD };
+       BAR_BACK, BAR_TOOLS, BAR_BAND, AUDIO_TOGGLE, ADD, CANCEL, HUNT_TONE, HUNT_RESET, HUNT_STOP, BAR_RECORD, CHECK_SIGNAL };
 bool sigint_bands_from_bar = false;
 
 // Keep the peak sample and its time aligned with each displayed waterfall row.
@@ -11520,7 +11457,7 @@ static void draw_crosshair(int x)
   int y=WF_TOP+history_row;
   ili9341_read_memory(OFFSETX+x,WF_TOP,1,height,spi_buffer);
   memcpy(field_scratch.crosshair.col,spi_buffer,height*sizeof(uint16_t));
-  uint16_t line=sigint_night ? RGB565(180,0,0) : RGB565(255,255,255);
+  uint16_t line=sigint_night ? RGB565(180,0,0) : sigint_sunlight ? 0 : RGB565(255,255,255);
   ui_fill(OFFSETX,y,WIDTH,1,line);
   ui_fill(OFFSETX+x,WF_TOP,1,height,line);
   // Highlight only pixels on the saved strips, including at chart edges.
@@ -11590,10 +11527,14 @@ static void browse(int r)
   ui_fill(OFFSETX + display_x(x), OFFSETY, 1, graph_bottom, tk[T_TEXT]);
   draw_crosshair(display_x(x));
 }
-static const uint8_t quick_keys[] = {AUDIO_TOGGLE, ADD, BAR_PEAK, BAR_ZOOM, BAR_TOOLS, CANCEL};
+static const uint8_t quick_keys[] = {AUDIO_TOGGLE, ADD, BAR_PEAK, BAR_ZOOM, BAR_TOOLS, CHECK_SIGNAL, CANCEL};
+static int quick_count(void)
+{
+  return sizeof quick_keys - (history_row >= 0 || !(sweep_mode & SWEEP_ENABLE) || field_running());
+}
 static int key_count(void)
 {
-  if (quick>=0) return sizeof quick_keys;
+  if (quick>=0) return quick_count();
   if (history_row>=0) return 6;
   return wd_state || sigint_watch_scanning || setting.listen ? 4 : 5;
 }
@@ -11610,7 +11551,7 @@ static int bar_action(int i)
     return hunt_keys[i];
   }
   if (quick >= 0)
-    return quick_keys[i];
+    return i == quick_count()-1 ? CANCEL : quick_keys[i];
   // Keep Stop reachable while paused. History zoom remains in the jog menu.
   if ((history_row<0 && i==4) || (history_row>=0 && sigint_rec && i==BAR_ZOOM))
     return BAR_RECORD;
@@ -11657,7 +11598,7 @@ static void draw_sigint_bar_button(int i)
     if (history_row >= 0)
       t = zoom_left>=0 ? "Full\nrange" : "Zoom\nin";
     else
-      t = zoom_n ? "Full range" : "Zoom in";
+      t = zoom_n ? (quick>=0 ? "Full\nrange" : "Full range") : "Zoom in";
     break;
   case BAR_RECORD:
     t = sigint_rec ? "Stop rec" : "Record";
@@ -11665,6 +11606,9 @@ static void draw_sigint_bar_button(int i)
     break;
   case BAR_TOOLS:
     t = "Tools";
+    break;
+  case CHECK_SIGNAL:
+    t = "Check\nsignal";
     break;
   case BAR_BAND:
     t = "Watch";
@@ -11732,6 +11676,16 @@ static void sigint_bar_activate(int action)
   }
   if (action == ADD)
     watch_add(picked);
+  if (action == CHECK_SIGNAL && popup && quick_count() == sizeof quick_keys) {
+    char line[56];
+    if (picked_bin < 0 || picked_bin >= sweep_points)
+      drawMessageBox("Check signal", "Select a peak first", 1200);
+    else {
+      const char *result = check_signal(picked);
+      plot_printf(line, sizeof line, "%.6QHz  %s", picked, result);
+      drawMessageBox("Check signal", line, 2500);
+    }
+  }
   quick = -1;
   switch (action) {
   case BAR_RECORD:
@@ -11978,7 +11932,8 @@ static void sigint_bar_lever(int status)
     } else
       sigint_bar_activate(BAR_PAUSE);
   } else if (quick >= 0) {
-    quick = (quick + (status & EVT_UP ? 1 : sizeof quick_keys-1)) % sizeof quick_keys;
+    int n = quick_count();
+    quick = (quick + (status & EVT_UP ? 1 : n-1)) % n;
     draw_sigint_bar();
   } else if (history_row >= 0) {
     axis_click = false;

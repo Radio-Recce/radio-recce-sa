@@ -98,10 +98,11 @@ def config_tests(path):
     print('Settings, migration, bad checksum, curve limits, interpolation and console passed')
 
 
-def failure_test(path):
+def failure_test(path, hardware):
     # Exercise only control flow. Replace RF, acquisition, display and storage
     # with mocks. Fail after two successful stages and check rollback in RAM.
     controls = []
+    refs = []
     class Released(Display):
         def stub(self,cpu,addr,size,value):
             if 'field_input' in self.sym:
@@ -110,16 +111,19 @@ def failure_test(path):
                         controls.append((name, cpu.reg_read(UC_ARM_REG_R0)))
             if addr==(self.sym['touch_check']&~1):
                 if 'field_input' in self.sym and len(stages) >= 5:
-                    assert controls[-2:] == [('enable_extra_lna', 0), ('PE4302_Write_Byte', 60)]
+                    assert controls[-2:] == [('PE4302_Write_Byte', 60), ('enable_extra_lna', 0)]
+                    assert refs[-1] == 0xffffffff  # CAL off before the operator wait
                 value=3  # EVT_TOUCH_RELEASED, including inlined wait loops
             super().stub(cpu,addr,size,value)
     s = Released(path)
+    s.call('factory_hardware', *hardware)
     writes = []
     hook(s, 'config_save', lambda: writes.append(True) or 0)
+    hook(s, 'set_refer_output', lambda: refs.append(s.cpu.reg_read(UC_ARM_REG_R0)) or 0)
     for name in ('selftest','test_prepare','test_acquire','test_validate',
                  'determine_direct_test_freq','set_RBW','set_sweep_frequency',
                  'set_attenuation','set_sweep_points','set_average','draw_all',
-                 'set_trace_scale','set_refer_output','set_reflevel','plot_into_index',
+                 'set_trace_scale','set_reflevel','plot_into_index',
                  'calibration_busy','ili9341_clear_screen','ili9341_drawstring_7x13',
                  'reset_settings','ADF4351_recalculate_PFDRFout'):
         hook(s, name, 0)
@@ -140,10 +144,19 @@ def failure_test(path):
     original = bytes(s.cpu.mem_read(cfg,3176))
     s.call('calibrate')
     if 'field_input' in s.sym:
-        assert controls[-2:] == [('enable_extra_lna', 0), ('PE4302_Write_Byte', 60)]
+        assert controls[-2:] == [('PE4302_Write_Byte', 60), ('enable_extra_lna', 0)]
     assert len(stages)>=5 and not writes and not s.get('in_calibration')
     assert bytes(s.cpu.mem_read(cfg,3176)) == original
     print('Simulated late failure preserved the complete previous configuration')
+
+    controls.clear()
+    refs.clear()
+    s.cpu.mem_write(s.sym['peakLevel'], struct.pack('<f', -110))
+    s.call('calibrate_harmonic')
+    assert not writes and refs[-1] == 0xffffffff
+    assert controls[-2:] == [('PE4302_Write_Byte', 60), ('enable_extra_lna', 0)]
+    assert bytes(s.cpu.mem_read(cfg, 3176)) == original, 'harmonic correction changed on failure'
+    print('Weak harmonic reference preserved calibration and shut down CAL before waiting')
 
 
 def backup_tests(path):
@@ -194,4 +207,7 @@ def backup_tests(path):
 if __name__ == '__main__':
     backup_tests(sys.argv[1])
     config_tests(sys.argv[1])
-    failure_test(sys.argv[1])
+    from test_usb_recovery import MODELS
+    for model, hardware in MODELS.items():
+        print(model)
+        failure_test(sys.argv[1], hardware)

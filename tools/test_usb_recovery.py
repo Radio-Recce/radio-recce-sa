@@ -261,6 +261,28 @@ def results(path, model):
     assert s.snapshot() == before
 
 
+def marker_toolbar(path, model):
+    """A host changing tracking must update the Lock/Unlock button on the next draw."""
+    s = Receiver(path, model)
+    tap_home(s, 4)
+    hook(s, 'draw_all_cells', 0)  # The graph does not own the toolbar.
+    def bar():
+        return s.image.crop((0, 264, 480, 320)).tobytes()
+    s.command('marker', '1', '0')
+    s.call('draw_sigint_bar')
+    locked = bar()
+    s.command('marker', '1', 'tracking', 'on')
+    s.call('draw_sigint_bar')
+    tracking = bar()
+    assert locked != tracking
+    for args, expected in [(('1', '0'), locked), (('1', 'tracking', 'on'), tracking),
+                           (('1', 'tracking', 'off'), locked), (('off',), tracking)]:
+        s.put('redraw_request', 0, 2)
+        s.command('marker', *args)
+        s.call('draw_all', 0)
+        assert bar() == expected, args
+
+
 def interrupted_navigation(path, model):
     """Suspend during the press. The pending action must not fire on release."""
     def interrupt(s, x, y):
@@ -297,6 +319,6 @@ def interrupted_navigation(path, model):
 
 if __name__ == '__main__':
     for model in MODELS:
-        for check in (loss, mirror, stream_timeout, results, interrupted_navigation):
+        for check in (loss, mirror, stream_timeout, results, marker_toolbar, interrupted_navigation):
             check(sys.argv[1], model)
             print(model, check.__name__, 'passed')

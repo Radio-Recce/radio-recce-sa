@@ -3,7 +3,8 @@
 #include "ft8_example.h"
 
 enum { ID_TARGET, ID_TIME, ID_PULSE, ID_REPLAY, ID_AUTO };
-enum { ID_LISTEN, ID_FT8, ID_WWV, ID_BEACON, ID_OTHER, ID_TIMING, ID_DEMO, ID_PROFILE, ID_FADED, ID_CROWDED };
+enum { ID_LISTEN, ID_FT8, ID_WWV, ID_BEACON, ID_OTHER, ID_TIMING, ID_DEMO, ID_PROFILE, ID_FADED, ID_CROWDED,
+       ID_WEAK, ID_LOW_CONTRAST };
 static struct {
   freq_t target, center;
   systime_t start, due, anchor;
@@ -26,7 +27,8 @@ static void id_restore(void)
   sv_release_input();
 }
 
-enum { TAG_NONE, TAG_DMR, TAG_P25, TAG_NXDN, TAG_UNKNOWN, TAG_LOST, TAG_MULTIPLE, TAG_TIMING, TAG_FADED };
+enum { TAG_NONE, TAG_DMR, TAG_P25, TAG_NXDN, TAG_UNKNOWN, TAG_LOST, TAG_MULTIPLE, TAG_TIMING, TAG_FADED,
+       TAG_WEAK, TAG_LOW_CONTRAST };
 // Keep the advice independent of the sampler. A later check reuses sv.id.
 static const struct { const char *label, *meaning, *advice; } id_notes[]={
   [TAG_NONE]={NULL,NULL,NULL},
@@ -37,7 +39,9 @@ static const struct { const char *label, *meaning, *advice; } id_notes[]={
   [TAG_LOST]={"Cannot isolate signal","No single clear signal.","Narrow the range in Spectrum."},
   [TAG_MULTIPLE]={"Nearby signals unclear","Nearby signals overlap.","Narrow the range in Spectrum."},
   [TAG_TIMING]={"ID check failed","Too few readings at the required times.","Retry and let the check finish."},
-  [TAG_FADED]={"Signal lost","The signal faded or stopped.","Retry when the signal returns."}
+  [TAG_FADED]={"Signal lost","The signal faded or stopped.","Retry when the signal returns."},
+  [TAG_WEAK]={"Peak too weak","Too weak during this check.","Retry when stronger."},
+  [TAG_LOW_CONTRAST]={"Peak blends in","Peak near background during ID.","Try a quieter location."}
 };
 
 static const char *id_label(unsigned tag) { return id_notes[tag].label; }
@@ -63,6 +67,8 @@ static unsigned id_tag(int result)
   if (result==ID_TIMING) return TAG_TIMING;
   if (result==ID_CROWDED) return TAG_MULTIPLE;
   if (result==ID_FADED) return TAG_FADED;
+  if (result==ID_WEAK) return TAG_WEAK;
+  if (result==ID_LOW_CONTRAST) return TAG_LOW_CONTRAST;
   if (result!=ID_PROFILE) return TAG_LOST;
   if (sv.id.profile.digital==1) return TAG_DMR;
   if (sv.id.profile.digital==2) return TAG_P25;
@@ -166,7 +172,7 @@ static void id_progress(void)
   sv_text(176,p.buf,T_TEXT);
   int w=SV_W-20, done=w*ident.elapsed/ident.duration;
   if (done) ui_fill(10,210,done,7,tk[T_ACCENT]);
-  if (done<w) ui_fill(10+done,210,w-done,7,tk[T_OUTLINE]);
+  if (done<w) ui_fill(10+done,210,w-done,7,tk[sigint_sunlight ? T_SURFACE_HI : T_OUTLINE]);
 }
 
 // The front end trims HSI to avoid spurs. Measure ticks per three RTC
@@ -545,7 +551,8 @@ static void id_profile_tick(systime_t now)
       if (sv.id.profile.trace[j]<floor) floor=sv.id.profile.trace[j];
     }
     int peak=sv.id.profile.trace[best];
-    if (peak-floor<15 || peak < -108) { id_end(ID_OTHER); return; }
+    if (peak < -108) { id_end(ID_WEAK); return; }
+    if (peak-floor<15) { id_end(ID_LOW_CONTRAST); return; }
     if (stage==COARSE) {
       ident.center=ident.center-half*5000+best*5000;
       id_tune_profile(FINE);

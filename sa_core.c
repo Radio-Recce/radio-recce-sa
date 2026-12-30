@@ -899,6 +899,9 @@ uint32_t calc_min_sweep_time_us(void)         // Estimate minimum sweep time in 
 
 void set_refer_output(int v)
 {
+#ifdef __SIGINT__
+  host_cal = false;
+#endif
   setting.refer = v;
   set_calibration_freq(setting.refer);
   dirty = true;
@@ -1139,6 +1142,9 @@ void toggle_extra_lna(void)
 
 void set_extra_lna(int t)
 {
+#ifdef __SIGINT__
+  host_lna = false;
+#endif
   setting.extra_lna = t;
 #if 0
   if (setting.extra_lna) {
@@ -1344,9 +1350,17 @@ void field_input(bool full_pad)
   if (setting.extra_lna || full_pad)
     setting.attenuate_x2 = 60;
   setting.extra_lna = false;
-  enable_extra_lna(false);
+  host_lna = false;
   PE4302_Write_Byte(setting.attenuate_x2);
+  enable_extra_lna(false);
   dirty = true;
+}
+
+// Each subsequent test selects its own reference in test_prepare.
+void rf_idle(void)
+{
+  field_input(true);
+  set_refer_output(-1);
 }
 #endif
 
@@ -5439,6 +5453,59 @@ again:                                                              // Spur redu
 
 }
 
+#ifdef __SIGINT__
+// Live Spectrum only. Use non-initial points so perform() cannot reset a
+// sweep or its averaging. Leave the displayed correction at the original
+// pad throughout. An input signal should therefore fall by about 6 dB.
+const char *check_signal(freq_t f)
+{
+  int pad = setting.attenuate_x2;
+  freq_t step = setting.frequency_step, gap = actual_rbw_x10 * 100U;
+  if (dirty || sweep_points < 2 || !step || !gap || step != setup_frequency_step ||
+#ifdef __BANDS__
+      setting.multi_band ||
+#endif
+      debug_avoid || debug_spur || setting.unit == U_RAW ||
+      setting.mode != M_LOW || setting.extra_lna || force_signal_path ||
+      setting.tracking || setting.tracking_output || setting.refer != -1 ||
+      host_lna || host_cal || setting.atten_step || setting.repeat > 4 ||
+      vbwSteps > 8 || pad < 0 || pad > 48 || pad != last_pad_command())
+    return "Check unavailable";
+  if (step > gap) gap = step;
+  gap *= 2;
+  freq_t end = getFrequency(sweep_points-1);
+  if (f < getFrequency(0) + gap || f > end || end-f < gap)
+    return "Center the peak first";
+
+  // ABBA twice to avoid mistaking a gradual fade for a change from the pad.
+  // Check both neighbors each time. No trace, marker or saved setting edits.
+  enum { db = 32, sum_db = 4*db, floor = MIN_RSSI_VALUE*db };
+  int lo[2] = {0,0}, hi[2] = {floor,floor}, drop = 0;
+  uint8_t below = setting.below_IF;
+  const char *result = "Inconclusive";
+  for (int i = 0; i < 8; i++) {
+    int b = (i ^ (i >> 1)) & 1;
+    PE4302_Write_Byte(pad + b*12);
+    int left = perform(false, 1, f-gap, false);
+    int right = perform(false, 1, f+gap, false);
+    int v = perform(false, 1, f, false);
+    if (v >= 0 || left <= floor || right <= floor ||
+        v-left < 10*db || v-right < 10*db) goto restore;
+    if (v < lo[b]) lo[b] = v;
+    if (v > hi[b]) hi[b] = v;
+    if (hi[b]-lo[b] > 4*db) goto restore;
+    drop += b ? -v : v;
+  }
+  // Compare the difference of four-reading sums, without rounding.
+  if (drop >= -2*sum_db && drop <= 2*sum_db) result = "Possible internal peak";
+  if (drop >= 4*sum_db && drop <= 8*sum_db) result = "Level consistent";
+restore:
+  PE4302_Write_Byte(pad);
+  setting.below_IF = below;
+  return result;
+}
+#endif
+
 static uint8_t low_count = 0;
 static uint8_t sweep_counter = 0;           // Only used for HW refresh
 #ifdef __BANDS__
@@ -7702,7 +7769,7 @@ void selftest(int test)
         if (peakLevel < -60) {
           test_step = TEST_END;
 #ifdef __SIGINT__
-          field_input(true);
+          rf_idle();
           selftest_screen("Check CAL to RF cable");
 #else
           test_hint = "Cable connected? Touch screen to continue";   // drawn in the list, a direct draw was overwritten
@@ -7717,7 +7784,7 @@ void selftest(int test)
           goto quit;
         }
 #ifdef __SIGINT__
-        field_input(true);
+        rf_idle();
         selftest_screen("Self test paused");
 #endif
         resume:
@@ -7732,7 +7799,7 @@ void selftest(int test)
       goto quit;
     }
 #ifdef __SIGINT__
-    field_input(true);
+    rf_idle();
     selftest_screen("Self test complete");
 #else
     ili9341_set_foreground(LCD_BRIGHT_COLOR_GREEN);
@@ -8443,6 +8510,7 @@ void calibration_busy(void) {
 #ifdef TINYSA4
 void calibrate_harmonic(void)
 {
+  float previous = config.harmonic_level_offset;
   int old_sweep_points = setting._sweep_points;
   int old_ultra = config.ultra;
   config.ultra = true;
@@ -8462,6 +8530,7 @@ void calibrate_harmonic(void)
     setting.repeat = 10;
     test_acquire(TEST_JUMP_HARMONIC);                        // Acquire test
     if (peakLevel < -60) {
+      config.harmonic_level_offset = previous;
       ili9341_set_foreground(LCD_BRIGHT_COLOR_RED);
       ili9341_drawstring_7x13("Signal level too low or not on frequency", 30, 200);
       goto quit;
@@ -8483,6 +8552,9 @@ void calibrate_harmonic(void)
   ili9341_drawstring_7x13("Calibration complete", 40, 200);
   quit:
   config.ultra = old_ultra;
+#ifdef __SIGINT__
+  rf_idle();
+#endif
   ili9341_drawstring_7x13("Touch screen to continue", 40, 220);
   wait_user();
   ili9341_clear_screen();
@@ -8852,7 +8924,7 @@ finish:
   ADF4351_recalculate_PFDRFout();
 #endif
 #ifdef __SIGINT__
-  field_input(true);
+  rf_idle();
 #endif
   ili9341_drawstring_7x13("Touch screen to continue", 40, CAL_MSG_Y + 40);
   wait_user();

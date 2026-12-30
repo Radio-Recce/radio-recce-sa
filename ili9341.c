@@ -263,9 +263,19 @@ static inline void spi_DMATxBuffer(const uint8_t *buffer, uint16_t len, bool wai
 
 // Wait DMA Rx completion
 static void dmaChannelWaitCompletionRxTx(void){
+#ifdef __SIGINT__
+  // The pad shares the display bus. Bound the handoff so a stall cannot
+  // leave the amplifier selected while we wait to preload the bypass pad.
+  unsigned limit = 1000000;
+  while (dmaChannelGetTransactionSize(LCD_DMA_TX) ||
+         dmaChannelGetTransactionSize(LCD_DMA_RX) || SPI_IS_BUSY(LCD_SPI))
+    if (!--limit) rf_stop(false);
+  LCD_DMA_TX->CCR = LCD_DMA_RX->CCR = 0;
+#else
   dmaChannelWaitCompletion(LCD_DMA_TX);
   dmaChannelWaitCompletion(LCD_DMA_RX);
   while (SPI_IS_BUSY(LCD_SPI));   // Wait SPI tx/rx
+#endif
 }
 
 // SPI receive byte buffer use DMA

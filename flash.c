@@ -378,6 +378,9 @@ caldata_recall(uint16_t id)
   memcpy(dst, src, sizeof(setting_t));
 #ifdef __SIGINT__
   // Recall also runs before driver init. Sanitize the RAM copy only.
+  setting.refer = -1;
+  setting.tracking_output = false;
+  setting.pulse = false;
   if (setting.extra_lna) {
     setting.extra_lna = false;
     setting.attenuate_x2 = 60;

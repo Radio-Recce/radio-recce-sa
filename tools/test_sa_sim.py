@@ -971,6 +971,8 @@ def simulated_jog(s):
 def check_simple_header(path,portrait,night):
     """Change frequency, band and strength without leaving the live view."""
     from PIL import ImageChops,Image
+    from unicorn import UC_HOOK_CODE
+    from unicorn.arm_const import UC_ARM_REG_R1
     s=Display(path,portrait,night)
     w,h=s.width,92 if portrait else 54
     tap_home(s,4)
@@ -983,12 +985,22 @@ def check_simple_header(path,portrait,night):
     s.put('sigint_alarm_enabled',1)
     s.put('sigint_ev_enabled',1)
     s.put('sigint_ev_on',1)
+    lines=[]
+    def trace(cpu,addr,size,data):
+        lines.append(lcd_string(cpu,cpu.reg_read(UC_ARM_REG_R1)))
+    addr=s.sym['ui_text_clip']&~1
+    s.cpu.hook_add(UC_HOOK_CODE,trace,None,addr,addr)
     def render(hz,level):
+        lines.clear()
         # F303 setting_t, first marker frequency and first sample.
         s.cpu.mem_write(s.sym['setting']+624,struct.pack('<Q',hz))
         s.cpu.mem_write(s.sym['measured'],struct.pack('<f',level))
         s.call('sigint_draw_readout')
         return s.image.crop((0,0,w,h))
+    render(152937000,-70)
+    assert 'Business / public safety' in lines,lines
+    render(151820000,-70)
+    assert 'MURS ch 1' in lines,lines
     base=render(506554000,-80)
     for hz,level in [(506554000,-80),(610000000,-40),(1089900000,-67),(9999999000,-100)]:
         frame=render(hz,level)
@@ -1046,7 +1058,7 @@ def check_spectrum_menus(path,portrait,night):
     s.put('NORMAL_MAX_FREQ',800000000,8)
     back=(w-35,25)
     def tile(i,n=11):
-        cols=2 if portrait else (4 if n>9 else 3)
+        cols=2 if portrait and n!=9 else (4 if n>9 else 3)
         rows=(n+cols-1)//cols
         s.tap((2*(i%cols)+1)*w//(2*cols),56+(2*(i//cols)+1)*(h-112)//(2*rows))
     def help_page():
@@ -1104,21 +1116,20 @@ def check_spectrum_menus(path,portrait,night):
     assert s.get('ui_mode')==1
     settings()
     tile(0,6)
-    tile(0,9)
+    tile(3,9)
     page('menu_sigint_light')
     s.tap(*back)
-    tile(1,9)
+    tile(5,9)
     page('menu_graph')
     for i in (4,3,2,1,0):
-        tile(i,5)
+        tile(i,7)
         page('menu_graph')
-    s.tap(*back)
     from unicorn.arm_const import UC_ARM_REG_S0
     s.cpu.reg_write(UC_ARM_REG_S0,struct.unpack('<I',struct.pack('<f',-92.0))[0])
     s.call('set_trigger_level')
     for _ in range(2):
-        tile(6,9)
-        page('menu_sigint_view')
+        tile(5,7)
+        page('menu_graph')
         s.call('watch_clear')
         assert struct.unpack('<f',s.cpu.mem_read(s.sym['watch_level'],4))[0]==-92
     s=Display(path,portrait,night)
@@ -1180,7 +1191,7 @@ def check_spectrum(path,portrait,night):
     jog(1,long=True)
     assert s.get('quick')==0
     jog(0x20)
-    assert s.get('quick')==5
+    assert s.get('quick')==6
     jog(1)
     assert s.get('quick')==255
     tap(*tools)
@@ -1196,7 +1207,7 @@ def check_spectrum(path,portrait,night):
     assert s.get('ui_mode')==1 and not s.get('menu_current_level')
 
 
-def check_history_jog(path,portrait,night):
+def check_history_jog(path,portrait,night,*,sunlight=False):
     """Drive the real jog dispatcher and emulate LCD reads from the displayed pixels."""
     from unicorn import UC_HOOK_CODE
     from unicorn.arm_const import UC_ARM_REG_R0
@@ -1211,7 +1222,7 @@ def check_history_jog(path,portrait,night):
                 self.put('last_touch_y',y,2)
                 value=1
             super().stub(cpu,addr,size,value)
-    s=DragDisplay(path,portrait,night)
+    s=DragDisplay(path,portrait,night,sunlight=sunlight)
     jog=simulated_jog(s)
     tap_home(s,4)
     def read_strip():
@@ -1249,7 +1260,7 @@ def check_history_jog(path,portrait,night):
         s.call('sigint_bar_touch',32,36)
         assert s.get('jog_freq')==expected and s.get('cursor',2)==100
     line=s.image.getpixel((6,top))
-    assert line==((176,0,0) if night else (248,252,248)),line
+    assert line==((176,0,0) if night else (0,0,0) if sunlight else (248,252,248)),line
     assert all(s.image.getpixel((i,top))==line for i in range(7,50))
     # History uses the same centered frequency, marker state and meter as live.
     from PIL import Image, ImageChops
@@ -1335,7 +1346,8 @@ def check_history_jog(path,portrait,night):
     for y in (top+1,top-12):
         s.call('sigint_bar_touch',86,y)
         assert s.get('cursor',2)*span//450==left+20
-        assert s.image.getpixel((86,top-15))==((248,0,0) if night else (232,236,240))
+        marker=(248,0,0) if night else (0,0,0) if sunlight else (232,236,240)
+        assert s.image.getpixel((86,top-15))==marker, s.image.getpixel((86,top-15))
         assert s.image.getpixel((86,top+9))==line
     s.call('sigint_bar_touch',265 if portrait else 200,s.height-28)
     assert s.get('cursor',2)==200
@@ -1858,6 +1870,27 @@ def check_compare(path,portrait,night):
     tap(46,130)
     finish()
     original=s.image.tobytes()
+    # Both directions stay visible at the ends but only valid taps navigate.
+    def position(index,total):
+        assert {'Prev','Next','Back',f'{index} of {total}'}<=set(lines),lines
+    def inactive(button):
+        before=s.image.tobytes()
+        tap(*button(w,h))
+        assert not lines and s.image.tobytes()==before,lines
+    tap(42,130 if portrait else 96)
+    position(1,4)
+    inactive(prev_page)
+    for index in (2,3,4):
+        tap(*next_page(w,h))
+        position(index,4)
+    tap(195 if portrait else 322,h-28)
+    position(4,4)
+    inactive(next_page)
+    tap(*prev_page(w,h))
+    position(3,4)
+    tap(195 if portrait else 322,h-28)
+    tap(w-36,25)
+    assert s.image.tobytes()==original
     compare()
     assert 'Tap a time to run and compare.' in lines
     tap(w-36,25)
@@ -1918,11 +1951,20 @@ def check_compare(path,portrait,night):
     assert 'Same peak' in lines and '5 dB stronger' in lines,lines
     second=s.image.tobytes()
     tap(42,134 if portrait else 96)
+    position(4,6)
     dates(detail=True)
     assert 'Previous peak   -85 dBm' in lines and 'Current peak   -116 dBm' in lines,lines
     assert 'Peak change   -31 dB' in lines and 'Partial survey' in lines
     reading=s.image.tobytes()
     tap(195 if portrait else 322,h-28)
+    position(4,6)
+    for index in (5,6):
+        tap(*next_page(w,h))
+        position(index,6)
+    inactive(next_page)
+    for index in (5,4):
+        tap(*prev_page(w,h))
+        position(index,6)
     dates(detail=True)
     assert 'Add to\nWatch' in lines and 'Inspect' not in lines
     assert 'Summary' in lines and 'Current peak   -116 dBm' in lines
@@ -2275,7 +2317,7 @@ def check_recent_files(path,portrait,night):
     w,h=s.width,s.height
     tap_home(s,4)
     s.tap(35,20)  # Spectrum frequency actions
-    s.tap(w//2 if portrait else 3*w//4,h-(86 if portrait else 28))
+    s.tap(3*w//8 if portrait else 9*w//14,h-(86 if portrait else 28))  # Tools
     assert s.get('menu_current_level')==1
     tools=s.image.tobytes()
     s.tap(w*3//4,h-105)

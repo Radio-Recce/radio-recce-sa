@@ -517,9 +517,12 @@ static void sv_guide(const char *title,const char *lines)
 static void sv_key(int x, int y, int w, int h, const char *label, int style,
                    int icon, int action, int arg)
 {
-  int n = p.nkeys++;
-  p.keys[n] = (sv_target){x,y,w,h,action,arg};
-  ui_button(x,y,w,h,icon,label,&sfont_s14,style,n==p.focus);
+  // Keep both paging slots visible. An unavailable direction has no touch
+  // target and is skipped by the jog wheel.
+  int n = p.nkeys;
+  if (action==MORE && arg<0) style=UB_DIM;
+  else p.keys[p.nkeys++] = (sv_target){x,y,w,h,action,arg};
+  ui_button(x,y,w,h,icon,label,&sfont_s14,style,style!=UB_DIM && n==p.focus);
 }
 
 static void sv_tile(int n, const char *s, int icon, int act, int arg)
@@ -556,8 +559,8 @@ static void sv_picker(int pos,bool next,int parent)
   if (parent==HOME)
     sv_key(SV_W-72,0,66,52,"New\nsurvey",UB_NORMAL,-1,OPEN,HOME_SURVEY);
   else sv_back(OPEN,parent);
-  if (pos) sv_bottom(0,2,"Prev",MORE,1);
-  if (next) sv_bottom(1,2,"Next",MORE,0);
+  sv_bottom(0,2,"Prev",MORE,pos?1:-1);
+  sv_bottom(1,2,"Next",MORE,next?0:-1);
   sv_help_key();
 }
 
@@ -704,7 +707,7 @@ static int sv_live_row(int i,const sv_leader *r,bool controls,const char *note)
   ui_fill(x,mid-18,SV_W-16-x,16,tk[T_SURFACE]);
   int fill=(85*pct+99)/100;
   if (fill) ui_fill(right,mid+6,fill,7,tk[T_ACCENT]);
-  if (fill<85) ui_fill(right+fill,mid+6,85-fill,7,tk[T_OUTLINE]);
+  if (fill<85) ui_fill(right+fill,mid+6,85-fill,7,tk[sigint_sunlight ? T_SURFACE_HI : T_OUTLINE]);
   return mid+2;
 }
 
@@ -861,8 +864,8 @@ static void sv_pages(int pos, bool next, int parent)
   // width for the full frequency, so paging flanks the extra action row.
   bool narrow=SV_W==320;
   int y=narrow?SV_BOTTOM-58:0;
-  if (pos) sv_key(narrow?6:SV_W-216,y,66,52,"Prev",UB_NORMAL,-1,MORE,1);
-  if (next) sv_key(narrow?SV_W-72:SV_W-144,y,66,52,"Next",UB_NORMAL,-1,MORE,0);
+  sv_key(narrow?6:SV_W-216,y,66,52,"Prev",UB_NORMAL,-1,MORE,pos?1:-1);
+  sv_key(narrow?SV_W-72:SV_W-144,y,66,52,"Next",UB_NORMAL,-1,MORE,next?0:-1);
   sv_back(OPEN,parent);
 }
 
@@ -888,7 +891,7 @@ static void sv_time(int y, bool all);
 static int sv_dates(bool all, bool reading, bool shared)
 {
   bool narrow=SV_W==320;
-  int y=narrow?55:reading?29:19;
+  int y=narrow?55:reading?33:19;
   if (!p.comparing) {
     if (narrow || reading) sv_time(y,all);
     else {
@@ -1053,7 +1056,7 @@ static void sv_rows(bool all)
     }
     ui_text_clip(&sfont_s14,p.buf,right,below?y+2:mid-18,tk[T_ACCENT],tk[T_SURFACE],edge-12);
     if (below) mid=y+14;
-    ui_fill(right,mid+6,85,7,tk[T_OUTLINE]);
+    ui_fill(right,mid+6,85,7,tk[sigint_sunlight ? T_SURFACE_HI : T_OUTLINE]);
     if (pct) ui_fill(right,mid+6,(85*pct+99)/100,7,tk[T_ACCENT]);
   }
   if (checking) {
@@ -1079,14 +1082,16 @@ static void sv_detail(void)
   freq_t f=sv_f(p.last,b);
   int count=p.comparing?sv.groups[1]+sv.groups[2]+sv.groups[3]:sv.shown;
   if (!checking) sv_pages(p.selected,p.selected+1<count,PEAKS);
+  bool stacked=SV_W==320;
+  int right=stacked?SV_W-76:SV_W-218;
   sv_reading(f,p.expert);
-  int end=ui_text_clip(&sfont_s14,p.buf,10,6,tk[T_TEXT],tk[T_BG],SV_W==320?SV_W-76:SV_W-218);
+  int end=ui_text_clip(&sfont_s14,p.buf,10,2,tk[T_TEXT],tk[T_BG],right);
+  sv_format("%d of %d",p.selected+1,count);
+  ui_text_clip(&sfont_s14,p.buf,end+12,2,tk[T_ACCENT],tk[T_BG],right);
   if (t->rbw<=160) simple_band(f,p.buf,sizeof p.buf);
   else sv_format("%s",sv_name(p.last));
-  if (SV_W==320) ui_text_clip(&sfont_s14,p.buf,10,35,tk[T_TEXT2],tk[T_BG],SV_W-76);
-  else if (end+10<SV_W-218) ui_text_clip(&sfont_s10,p.buf,end+10,9,tk[T_TEXT2],tk[T_BG],SV_W-218);
+  ui_text_clip(stacked?&sfont_s14:&sfont_s10,p.buf,10,stacked?30:19,tk[T_TEXT2],tk[T_BG],right);
   int base=61+sv_dates(false,true,false);
-  bool stacked=SV_W==320;
   const char *label=p.comparing || p.guide?NULL:id_label(p.labels[p.selected]);
   if (checking) {
     ui_button(6,base-5,SV_W-12,52,-1,NULL,&sfont_s14,UB_NORMAL,false);

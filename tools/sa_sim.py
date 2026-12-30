@@ -19,7 +19,7 @@ def rgb(n):
 
 
 class Display:
-    def __init__(self, path, portrait=False, night=False, *, real_touch=False):
+    def __init__(self, path, portrait=False, night=False, *, real_touch=False, sunlight=False):
         self.cpu = cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
         cpu.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M4)
         for addr, size in [(0x8000000, 0x40000), (0x20000000, 0x10000),
@@ -47,6 +47,7 @@ class Display:
                             ('rtc_get_dr_bin', 0x1a0c0c), ('rtc_get_tr_bin', 0x0b1438),
                             ('touch_wait_release', 0), ('touch_check', 0),
                             ('chThdSleep', self.sleep), ('ili9341_bulk_finish', 0),
+                            ('send_command', self.lcd_command),
                             ('ili9341_fill', lambda: self.blit(False)),
                             ('ili9341_bulk', lambda: self.blit(True)),
                             ('redraw_frame', 0), ('request_to_redraw_grid', 0),
@@ -70,9 +71,23 @@ class Display:
             self.cpu.mem_write(self.sym['setting']+offset,value.to_bytes(8,'little'))
         self.cpu.mem_write(self.sym['setting']+600,(100000000).to_bytes(8,'little'))
         self.put('_f_count', 449, 2)
+        if sunlight and (night or 'sigint_sunlight' not in self.sym):
+            raise ValueError("Sunlight needs RR573 or later and cannot be combined with Night")
+        if 'sigint_sunlight' in self.sym:
+            self.put('sigint_sunlight', sunlight)
+            self.cpu.mem_write(self.sym['config']+3164, bytes([64*sunlight + 2*portrait + night]))
         self.put('sigint_night', night)
         self.call('ui_theme', night)
         self.call('survey_home')
+
+    def lcd_command(self):
+        # Memory access control sets rotation. Firmware draws in logical coordinates.
+        if self.cpu.reg_read(UC_ARM_REG_R0) == 0x36:
+            self.rotation = self.cpu.mem_read(self.cpu.reg_read(UC_ARM_REG_R0+2), 1)[0]
+            self.width, self.height = self.get('lcd_width', 2), self.get('lcd_height', 2)
+            if self.image.size != (self.width, self.height):
+                self.image = Image.new('RGB', (self.width, self.height))
+        return 0
 
     def sample(self):
         self.ticks=(self.ticks+40)&0xffffffff
@@ -195,14 +210,26 @@ def main():
     arg=argparse.ArgumentParser(description=__doc__)
     arg.add_argument('elf',type=Path)
     arg.add_argument('--portrait',action='store_true')
-    arg.add_argument('--night',action='store_true')
+    mode=arg.add_mutually_exclusive_group()
+    mode.add_argument('--night',action='store_true')
+    mode.add_argument('--sunlight',action='store_true')
     arg.add_argument('--tap',nargs=2,action='append',type=int,default=[])
     arg.add_argument('--logo',action='store_true')
     arg.add_argument('--watch-demo',action='store_true')
     arg.add_argument('--out',type=Path)
     arg.add_argument('--sweeps',default=0,type=int)
     a=arg.parse_args()
-    sim=Display(a.elf,a.portrait,a.night)
+    def start(portrait, mode):
+        s=Display(a.elf,portrait,mode=='Night',sunlight=mode=='Sunlight')
+        if 'sigint_sunlight' in s.sym:
+            s.cpu.mem_map(0x40007000,4096)  # Simulated backlight DAC
+            addr=s.sym['config_save'] & ~1
+            s.cpu.hook_add(UC_HOOK_CODE,s.stub,0,addr,addr)
+            s.call('sigint_apply_theme')
+        return s
+
+    initial='Sunlight' if a.sunlight else 'Night' if a.night else 'Normal'
+    sim=start(a.portrait,initial)
     if a.watch_demo:
         sim.watch_demo()
     for xy in a.tap:
@@ -226,7 +253,7 @@ def main():
     tk.Label(root,textvariable=status,fg="#ffd345",bg="#111111",wraplength=440).pack()
     auto=tk.BooleanVar(value=True)
     portrait=tk.BooleanVar(value=a.portrait)
-    night=tk.BooleanVar(value=a.night)
+    theme=tk.StringVar(value=initial)
     scale=1
     def repaint():
         nonlocal scale
@@ -244,6 +271,9 @@ def main():
                 sim.popup=None
             else:
                 sim.tap(int(e.x/scale),int(e.y/scale))
+                portrait.set(sim.width == 320)
+                if 'sigint_sunlight' in sim.sym:
+                    theme.set('Sunlight' if sim.get('sigint_sunlight') else 'Night' if sim.get('sigint_night') else 'Normal')
                 if sim.get('ui_mode') not in (0,1) and not sim.call_active():
                     unsupported()
             repaint()
@@ -254,7 +284,7 @@ def main():
         repaint()
     def reset():
         nonlocal sim
-        sim=Display(a.elf,portrait.get(),night.get())
+        sim=start(portrait.get(),theme.get())
         status.set(caption)
         auto.set(True)
         repaint()
@@ -274,7 +304,11 @@ def main():
         root.after(125,tick)
     bar=tk.Frame(root,bg="#111111")
     bar.pack(pady=5)
-    for label,var,command in [('Portrait',portrait,reset),('Night',night,reset),('Run',auto,None)]:
+    modes=['Normal','Night']
+    if 'sigint_sunlight' in sim.sym:
+        modes.insert(1,'Sunlight')
+    tk.OptionMenu(bar,theme,*modes,command=lambda _: reset()).pack(side="left")
+    for label,var,command in [('Portrait',portrait,reset),('Run',auto,None)]:
         tk.Checkbutton(bar,text=label,variable=var,command=command,bg="#111111",
                        fg="white",selectcolor="#333333").pack(side="left")
     tk.Button(bar,text="Watch demo",command=demo).pack(side="left")

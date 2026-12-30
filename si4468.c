@@ -167,13 +167,25 @@ static void software_shiftOut(uint8_t val)
 }
 #endif
 
+// Bound the attenuator and radio command polling loops.
+static void rf_wait(uint32_t flag)
+{
+  unsigned limit = 65536;
+  // Ready means TXE or RXNE set, or BSY clear. Pass one flag at a time.
+  while (!((SI4432_SPI->SR ^ SPI_SR_BSY) & flag))
+    if (!--limit) rf_stop(false);
+}
+
 static void shiftOut(uint8_t val)
 {
 #ifdef USE_HARDWARE_SPI_MODE
-  while (SPI_TX_IS_NOT_EMPTY(SI4432_SPI));
+  rf_wait(SPI_SR_TXE);
   SPI_WRITE_8BIT(SI4432_SPI, val);
-  while (SPI_IS_BUSY(SI4432_SPI)) // drop rx and wait tx
+  unsigned limit = 65536;
+  while (SPI_IS_BUSY(SI4432_SPI)) { // drop rx and wait tx
+    if (!--limit) rf_stop(false);
     (void)SPI_READ_8BIT(SI4432_SPI);
+  }
 #else
   SI4432_log(SI4432_Sel);
   SI4432_log(val);
@@ -192,7 +204,7 @@ static uint8_t shiftIn(void)
 #ifdef USE_HARDWARE_SPI_MODE
 //  while (SPI_TX_IS_NOT_EMPTY(SI4432_SPI));
   SPI_WRITE_8BIT(SI4432_SPI, 0xFF);
-  while (SPI_RX_IS_EMPTY(SI4432_SPI)) ; // drop rx and wait tx
+  rf_wait(SPI_SR_RXNE);
   return SPI_READ_8BIT(SI4432_SPI);
 #else
   uint32_t value = 0;
@@ -218,7 +230,23 @@ void PE4302_init(void) {
   CS_PE_LOW;
 }
 
+// PA8 and radio shutdown do not depend on SPI. Drop both before
+// attempting any further bus operation. A stuck bus also blocks the LCD.
+void rf_stop(bool bus_ok)
+{
+  palClearLine(LINE_LNA);
+  SI_SDN_HIGH;
+  if (bus_ok) {
+    PE4302_Write_Byte(60);
+    lcd_setBrightness(DEFAULT_BRIGHTNESS);
+    ili9341_clear_screen();
+    ili9341_drawstring_7x13("RF error. Unplug RF and power off.", 8, 60);
+  }
+  for (;;) chThdSleepMilliseconds(1000);
+}
+
 static unsigned char old_attenuation = 255;
+unsigned char last_pad_command(void) { return old_attenuation; }
 bool PE4302_Write_Byte(unsigned char DATA )
 {
 //  if (old_attenuation == DATA)                /// Must always have same execution time
@@ -231,8 +259,9 @@ bool PE4302_Write_Byte(unsigned char DATA )
   set_SPI_mode(SPI_MODE_SI);
   if (SI4432_SPI_SPEED != PE_SPI_SPEED)
     SPI_BR_SET(SI4432_SPI, PE_SPI_SPEED);
+  rf_wait(SPI_SR_TXE);
   SPI_WRITE_8BIT(SI4432_SPI, DATA);
-  while (SPI_IS_BUSY(SI4432_SPI)){}
+  rf_wait(SPI_SR_BSY);
 #else                               // Run PE4312 in SW mode to avoid disturbances
   set_SPI_mode(SPI_MODE_PE);
   software_shiftOut(DATA);
@@ -1400,10 +1429,10 @@ int SI4463_do_api(void* data, uint8_t len, void* out, uint8_t outLen)
   SI_CS_LOW;
 #if 1                                               // Inline transfer
   while (len--){
-    while (SPI_TX_IS_NOT_EMPTY(SI4432_SPI));
+    rf_wait(SPI_SR_TXE);
     SPI_WRITE_8BIT(SI4432_SPI, *ptr++);
   }
-  while (SPI_IS_BUSY(SI4432_SPI)){}
+  rf_wait(SPI_SR_BSY);
 #else
   while (len--)
     shiftOut(*ptr++); // (pgm_read_byte(&((uint8_t*)data)[i]));
@@ -1412,8 +1441,10 @@ int SI4463_do_api(void* data, uint8_t len, void* out, uint8_t outLen)
 
   if(out == NULL) return 0; // If we have an output buffer then read command response into it
 
-  while (SPI_RX_IS_NOT_EMPTY(SI4432_SPI))
-    (void)SPI_READ_8BIT(SI4432_SPI);      // Remove lingering bytes from SPI RX buffer
+  for (unsigned count = 0; SPI_RX_IS_NOT_EMPTY(SI4432_SPI); count++) {
+    if (count == 16) rf_stop(false);
+    (void)SPI_READ_8BIT(SI4432_SPI);
+  }
 #ifdef __BURST__
   int t = 0;
   if (!SI4463_burst)                       // While bursting CTS is checked in the response read itself
@@ -1427,7 +1458,7 @@ read_again:
 #if 1
   SPI_WRITE_8BIT(SI4432_SPI, SI446X_CMD_READ_CMD_BUFF);
   SPI_WRITE_8BIT(SI4432_SPI, 0xFF);
-  while (SPI_IS_BUSY(SI4432_SPI));
+  rf_wait(SPI_SR_BSY);
 #ifdef __BURST__
   if ((SPI_READ_16BIT(SI4432_SPI) >> 8) != 0xFF) {   // drop SI446X_CMD_READ_CMD_BUFF, the response follows only a CTS of 0xFF
     SI_CS_HIGH;
@@ -1447,7 +1478,7 @@ read_again:
   while (outLen--){
 #if 1                                               // Inline transfer
     SPI_WRITE_8BIT(SI4432_SPI, 0xFF);
-    while (SPI_RX_IS_EMPTY(SI4432_SPI)); //wait rx data in buffer
+    rf_wait(SPI_SR_RXNE); //wait rx data in buffer
     *ptr++ = SPI_READ_8BIT(SI4432_SPI);
 #else
     *ptr++ = shiftIn();
@@ -1484,7 +1515,7 @@ static void SI4463_set_properties(uint16_t prop, void* values, uint8_t len)
 
 
 // Used in RBW setting
-#define GLOBAL_GPIO_PIN_CFG 0x13, 0x07, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00
+#define GLOBAL_GPIO_PIN_CFG 0x13, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00
 #define GLOBAL_CLK_CFG 0x11, 0x00, 0x01, 0x01, 0x00
 // ---------------------------------------------------------------------------------------------------- v ------------  RSSI control byte
 #define GLOBAL_RF_MODEM_RAW_CONTROL 0x11, 0x20, 0x0A, 0x45, 0x03, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x03, 0x10, 0x40
@@ -1534,7 +1565,7 @@ static int SI4463_set_state(si446x_state_t newState)
 }
 
 static uint8_t gpio_state[5] = {
-  SI446X_GPIO_MODE_DIV_CLK,
+  SI446X_GPIO_MODE_TRISTATE,
   SI446X_GPIO_MODE_CTS,
   SI446X_GPIO_MODE_DONOTHING,
   SI446X_GPIO_MODE_DONOTHING,
@@ -1553,19 +1584,25 @@ int SI4463_refresh_gpio(void)
     0,             // SDO
     0              // GEN_CONFIG
   };
-  return SI4463_do_api(data2, sizeof(data2), NULL, 0);
+  // Ignore the pin level bits and pins whose mode was left unchanged.
+  uint8_t reply[SI446X_CMD_REPLY_COUNT_GPIO_PIN_CFG];
+  for (int attempt = 0; attempt < 3; attempt++) {
+    if (SI4463_do_api(data2, sizeof(data2), reply, sizeof(reply))) continue;
+    unsigned i;
+    for (i = 0; i < sizeof(gpio_state); ++i)
+      if (gpio_state[i] && (reply[i] & 0x3f) != gpio_state[i]) break;
+    if (i == sizeof(gpio_state)) return 0;
+  }
+  return -1;
 }
 
 void SI4463_set_gpio(int i, int s)
 {
   if (gpio_state[i] == s)
     return;
+  // A changed request cannot return to a caller without confirmation.
   gpio_state[i] = s;
-#if 0   // debug gpio
-  gpio_state[2] = 3;
-  gpio_state[3] = 2;
-#endif
-  SI4463_refresh_gpio();
+  if (SI4463_refresh_gpio()) rf_stop(true);
 }
 
 #ifdef __BURST__
@@ -1746,7 +1783,7 @@ int SI4463_start_rx(uint8_t CHANNEL)
     if (SI4463_set_state(SI446X_STATE_READY))
       return -1;
   }
-  if (SI4463_refresh_gpio()) return -1;
+  if (SI4463_refresh_gpio()) rf_stop(true);
 
 
 #if 0
@@ -1823,12 +1860,20 @@ void SI4463_clear_int_status(void)
 void set_calibration_freq(int ref)
 {
   if (ref >= 0) {
-    SI4463_set_gpio(0, SI446X_GPIO_MODE_DIV_CLK);     // GPIO 0 is clock out
     uint8_t data2[5] = {  // GLOBAL_CLK_CFG Clock config
       SI446X_CMD_SET_PROPERTY, SI446X_PROP_GROUP_GLOBAL, 0x01, 0x01,
       0x40|(ref<<3)// DIVIDED_CLK_EN = 1, DIVIDED_CLK_SEL = ref, CLK_32K_SEL = 0
     };
-    SI4463_do_api(data2, 5, NULL, 0);
+    uint8_t get[] = {SI446X_CMD_ID_GET_PROPERTY, SI446X_PROP_GROUP_GLOBAL, 1, 1};
+    uint8_t value;
+    for (int attempt = 0; attempt < 3; attempt++) {
+      if (!SI4463_do_api(data2, sizeof(data2), NULL, 0) &&
+          !SI4463_do_api(get, sizeof(get), &value, 1) && value == data2[4]) {
+        SI4463_set_gpio(0, SI446X_GPIO_MODE_DIV_CLK);
+        return;
+      }
+    }
+    rf_stop(true);
   } else {
     SI4463_set_gpio(0, SI446X_GPIO_MODE_TRISTATE);    // stop clock out
   }
@@ -2760,7 +2805,9 @@ void SI4463_init_rx(void)
     SI4463_burst = false;
   }
 #endif
+  unsigned attempts = 3;
  reset:
+  if (!attempts--) rf_stop(true);
   SI_SDN_LOW;
   my_microsecond_delay(10000);
   SI_SDN_HIGH;
@@ -2768,20 +2815,17 @@ void SI4463_init_rx(void)
   SI_SDN_LOW;
   my_microsecond_delay(100000);
   if (SI4463_WAIT_CTS) {
-    ili9341_drawstring("SI4468 Reset fail", 0,10);
     goto reset;
   }
-  for(uint16_t i=0;i<sizeof(SI4468_config);i++)
+  for (uint16_t i = 0; i < sizeof(SI4468_config) && SI4468_config[i]; i++)
   {
     if (SI4463_do_api((void *)&SI4468_config[i+1], SI4468_config[i], NULL, 0)){
-      ili9341_drawstring("SI4468 Configure fail", 0,10);
       goto reset;
     }
     i += SI4468_config[i];
   }
   clear_frequency_cache();
   if (SI4463_start_rx(SI4463_channel)) {
-    ili9341_drawstring("SI4468 Start fail", 0,10);
     goto reset;
   }
   // Si446x_getInfo(&SI4463_info);
@@ -2804,12 +2848,18 @@ void enable_extra_lna(int s)
 {
   static int old_extra_lna = -1;
   if (s != old_extra_lna) {
+    // Diagnostic transitions can bypass field_input. Preload the pad,
+    // then restore the requested measurement level after settling.
+    unsigned char target = old_attenuation;
+    bool preload = old_extra_lna == 1 && !s && target < 60;
+    if (preload) PE4302_Write_Byte(60);
     if (s)
       palSetLine(LINE_LNA);
     else
       palClearLine(LINE_LNA);
     old_extra_lna = s;
     osalThreadSleepMilliseconds(500);
+    if (preload) PE4302_Write_Byte(target);
   }
 }
 
@@ -2831,10 +2881,6 @@ static int old_ultra = 2;
 
 void enable_rx_output(int s)
 {
-static int old_rx_mode = 2;
-  if (s == old_rx_mode)
-    return;
-  old_rx_mode = s;
   if (s)
     SI4463_set_gpio(3,SI446X_GPIO_MODE_DRIVE1);
   else
@@ -2843,10 +2889,6 @@ static int old_rx_mode = 2;
 
 void enable_high(int s)
 {
-static int old_high = 2;
-  if (old_high == s)
-    return;
-  old_high = s;
 #ifdef __NEW_SWITCHES__
   if (s)
     SI4463_set_gpio(2,SI446X_GPIO_MODE_DRIVE0);
@@ -2871,10 +2913,6 @@ void enable_ADF_output(int f, int t)
 #ifdef __NEW_SWITCHES__
 void enable_direct(int s)
 {
-  static int old_direct = 2;
-  if (s == old_direct)
-    return;
-  old_direct = s;
   if (s)
     SI4463_set_gpio(4,SI446X_GPIO_MODE_DRIVE0);
   else

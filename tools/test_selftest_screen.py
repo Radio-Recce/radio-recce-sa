@@ -19,15 +19,17 @@ class Diagnostic(Display):
         super().stub(cpu, addr, size, value)
 
 
-def check(elf, portrait, night, output, scenario):
+def check(elf, portrait, night, output, scenario, model):
     cable = scenario == 'cable'
     failures = {'pass': (), 'cable': (3,), 'fail': (10, 14)}[scenario]
     pauses = {'pass': [('pass', 14)], 'cable': [('cable', 3)],
               'fail': [('paused', 10), ('last', 14), ('done', 14)]}[scenario]
     s = Diagnostic(elf, portrait, night)
-    s.call('factory_hardware', *MODELS['ZS405' if portrait else 'ZS406'])
+    s.call('factory_hardware', *MODELS[model])
     s.call('reset_settings', 0)
-    for name in ('test_prepare', 'test_acquire', 'draw_all', 'set_refer_output',
+    refs = []
+    hook(s, 'set_refer_output', lambda: refs.append(s.cpu.reg_read(UC_ARM_REG_R0)) or 0)
+    for name in ('test_prepare', 'test_acquire', 'draw_all',
                  'config_recall', 'set_sweep_frequency'):
         hook(s, name, 0)
     s.cpu.mem_write(s.sym['peakLevel'], struct.pack('<f', -90 if cable else -30))
@@ -45,8 +47,10 @@ def check(elf, portrait, night, output, scenario):
     hook(s, 'test_validate', validate)
     last = None
     for state, count in pauses:
+        refs.clear()
         s.release = last is not None
         s.call('selftest', 0)
+        assert refs and refs[-1] == 0xffffffff, state
         assert s.get('test_wait') and seen == list(range(1, count+1))
         page = s.image.copy()
         # The next sweep-thread iteration must leave the same page until release.
@@ -71,9 +75,11 @@ def check(elf, portrait, night, output, scenario):
 
 
 if __name__ == '__main__':
-    for portrait in (False, True):
-        for night in (False, True):
-            for scenario in ('pass', 'fail', 'cable'):
-                check(sys.argv[1], portrait, night, Path(sys.argv[2]) if len(sys.argv) > 2 else None, scenario)
-            print('Self-test results passed', 'portrait' if portrait else 'landscape',
-                  'night' if night else 'day')
+    for model in MODELS:
+        folder = Path(sys.argv[2]) / model if len(sys.argv) > 2 else None
+        for portrait in (False, True):
+            for night in (False, True):
+                for scenario in ('pass', 'fail', 'cable'):
+                    check(sys.argv[1], portrait, night, folder, scenario, model)
+                print(model, 'Self-test results passed', 'portrait' if portrait else 'landscape',
+                      'night' if night else 'day')

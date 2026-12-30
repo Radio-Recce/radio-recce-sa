@@ -1,7 +1,7 @@
 ---
 name: Beta report
 about: Report an installation issue or unexpected behavior on Radio Recce SA
-title: "[RR572] "
+title: "[RR580] "
 ---
 
 **This report will be public.** Remove names, serial numbers, locations and private readings. Keep backups, recordings and device files private.
@@ -18,7 +18,7 @@ If a self-test failed, stop and write down the result before changing calibratio
 
 1. Which screen did you start on?
 2. What did you tap or press, in order?
-3. Did it happen again? If the screen looked wrong, include portrait or landscape and Day or Night mode.
+3. Did it happen again? If the screen looked wrong, include portrait or landscape and Normal, Sunlight or Night mode.
 
 ## Which receiver are you using?
 

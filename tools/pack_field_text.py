@@ -21,9 +21,9 @@ for source in ('ui.c', 'survey.inc'):
 import zlib
 tips = {
     "device": "Set UTC under Device.",
-    "graph": "Choose waterfall, meter or trace.",
-    "display": "Set graph style, grid or touch calibration.",
-    "light": "Set brightness separately for Day and Night.",
+    "graph": "Set the graph, level line or grid.",
+    "display": "Tap a mode to switch.",
+    "light": "Set brightness for this mode.",
     "files": "Find recordings by last change.",
     "hunt_options": "Follow strongest moves the marker.",
     "speed": "Precise allows more settling time.",

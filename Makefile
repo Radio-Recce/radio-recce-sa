@@ -228,6 +228,13 @@ CSRC = $(STARTUPSRC) \
        main.c plot.c ui.c ili9341.c numfont20x22.c Font5x7.c Font10x14.c flash.c si4432.c  Font7x13b.c
 endif
 
+ifeq ($(TARGET):$(SA_TIME_LAB),F303:3)
+# The linked newlib string routines favor large, aligned transfers. Most
+# strings in the handheld UI are short and flash space is tight.
+CSRC += compact_strings.c
+USE_LDOPT := $(USE_LDOPT),--wrap=strcmp,--wrap=strchr,--wrap=strcpy,--wrap=strlen
+endif
+
 # C++ sources that can be compiled in ARM or THUMB mode depending on the global
 # setting.
 CPPSRC =

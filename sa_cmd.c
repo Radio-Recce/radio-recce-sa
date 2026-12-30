@@ -248,7 +248,15 @@ VNA_SHELL_FUNCTION(cmd_lna)
 {
   int m = generic_option_cmd("lna", "off|on", argc, argv[0]);
   if (m>=0) {
+#ifdef __SIGINT__
+    if (m == 0) field_input(true);  // Even when the sweep is paused.
+    else {
+      set_extra_lna(true);
+      host_lna = true;
+    }
+#else
     set_extra_lna(m);
+#endif
     redraw_request |= REDRAW_CAL_STATUS | REDRAW_AREA;
   }
 }
@@ -371,6 +379,9 @@ VNA_SHELL_FUNCTION(cmd_load)
     if (a == 0)
       reset_settings(setting.mode);
   }
+#ifdef __SIGINT__
+  rf_idle();
+#endif
 }
 
 #if defined(TINYSA4) && !defined(__SIGINT_NO_LAB__)
@@ -1569,7 +1580,12 @@ VNA_SHELL_FUNCTION(cmd_caloutput)
   }
   int m = get_str_index(argv[0], cmd);
   if (m != -1)
+  {
     set_refer_output(m - 1);
+#ifdef __SIGINT__
+    host_cal = m != 0;
+#endif
+  }
 }
 
 #if defined(TINYSA4) && !defined(__SIGINT_NO_LAB__)

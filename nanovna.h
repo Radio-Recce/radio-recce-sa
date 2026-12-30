@@ -506,6 +506,9 @@ int search_is_greater(void);
 void set_auto_attenuation(void);
 #ifdef __SIGINT__
 void field_input(bool full_pad);
+void rf_idle(void);
+unsigned char last_pad_command(void);
+const char *check_signal(freq_t f);
 #endif
 void set_auto_reflevel(bool);
 int is_paused(void);
@@ -1391,7 +1394,6 @@ void sigint_walk_cancel(void);  // self test: end walk-down without restoring it
 enum { SI_MENU, SI_PREV, SI_NEXT, SI_BANDS, SI_PEAK, SI_HOLD, SI_REC, SI_NIGHT, SI_BACK, SI_BKSP,
        SI_CLOSE, SI_CHECK, SI_SD, SI_CLOCK, SI_BELL, SI_LOG, SI_BATT, SI_REC16, SI_CHEV, SI_WARN };
 void ui_theme(bool night);
-uint32_t ui_token_hex(int t, bool night);
 void ui_fill(int x, int y, int w, int h, uint16_t c);
 void ui_box(int x, int y, int w, int h, int r, int bw, uint16_t border, uint16_t fill, uint16_t outside);
 void ui_focus_ring(int x, int y, int w, int h, uint16_t outside);
@@ -1883,7 +1885,7 @@ bool spectrum_clear_pending(void);
 void spectrum_row(int trace);
 bool sigint_main_screen(void);   // main screen shown (no menu, keypad or browser)
 #ifdef __SIGINT__
-extern bool sigint_night;
+extern bool sigint_night, sigint_sunlight;
 void sigint_draw_status(void);         // SD / battery / alarm icons at the right of the readout strip
 extern bool sigint_tone_playing;
 extern bool sigint_readout_force;
@@ -2254,6 +2256,7 @@ extern void ADF4351_recalculate_PFDRFout(void);
 extern int SI4463_R;
 extern int64_t ADF4350_modulo;
 extern void SI446x_set_AGC_LNA(uint8_t v);
+extern void rf_stop(bool bus_ok) __attribute__((noreturn));
 extern void SI4463_init_rx(void);
 extern void SI4463_init_tx(void);
 extern void SI4463_start_tx(uint8_t CHANNEL);
