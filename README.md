@@ -2,6 +2,8 @@
 
 **ZS405 and ZS406 only. Do not install on ZS407 or tinySA Basic.**
 
+> **Install and use this beta at your own risk.** You could lose saved work, damage the radio, or leave it unable to start. Back up your files and settings first. We provide no warranty and limit liability as described in the [license](https://github.com/Radio-Recce/radio-recce-sa/blob/main/COPYING#L589-L618), where the law allows.
+
 [![Download Latest Beta for ZS405 and ZS406](docs/images/download-latest-beta.svg)](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.2)
 
 [Installation guide](docs/Install-Radio-Recce-SA.md) · [Why the ZS407 is on hold](docs/receiver-checks.md#why-the-zs407-is-on-hold)
@@ -41,6 +43,12 @@ Keep transmitters, powered antenna feeds and signals of unknown strength disconn
 We tested one ZS405 and one ZS406. Both passed their built-in checks twice. We haven't independently verified accuracy or protection from strong signals. Outdoor testing of Hunt is still open. A stronger reading alone can't tell you distance or direction.
 
 **Auto ID** suggests a possible signal type. It can't identify a person or read a message. **Check signal** looks for signs that the radio itself produced a peak. Both features are experimental.
+
+## How we use AI
+
+Artificial intelligence plays a significant role in the development of Radio Recce. We use AI tools to write and review code, explore technical approaches, troubleshoot problems, develop documentation and automate testing.
+
+Human judgment, experience, hands-on experimentation and field testing remain essential parts of the development process.
 
 ## For developers
 

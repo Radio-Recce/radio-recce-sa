@@ -2,6 +2,8 @@
 
 This guide is for **Beta 2**. You'll see **RR580** in the file names and on the radio. That's the version number.
 
+> **Install and use this beta at your own risk.** You could lose saved work, damage the radio, or leave it unable to start. Back up your files and settings first. We provide no warranty and limit liability as described in the [license](https://github.com/Radio-Recce/radio-recce-sa/blob/main/COPYING#L589-L618), where the law allows.
+
 [Print the installation guide (PDF)](https://github.com/Radio-Recce/radio-recce-sa/releases/download/v2.0.0-beta.2/Install-Radio-Recce-SA-Beta-2.pdf)
 
 ## Can I install it?
