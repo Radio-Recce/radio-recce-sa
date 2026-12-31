@@ -1,5 +1,7 @@
 # Radio Recce SA
 
+**[RadioRecce.com](https://radiorecce.com/) · [YouTube](https://www.youtube.com/@radiorecce) · [Follow on X](https://x.com/RadioRecce)**
+
 **ZS405 and ZS406 only. Do not install on ZS407 or tinySA Basic.**
 
 > **Install and use this beta at your own risk.** You could lose saved work, damage the radio, or leave it unable to start. Back up your files and settings first. We provide no warranty and limit liability as described in the [license](https://github.com/Radio-Recce/radio-recce-sa/blob/main/COPYING#L589-L618), where the law allows.
