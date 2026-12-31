@@ -16,13 +16,13 @@ Find out which frequencies are busy, watch a few channels, or see what changed s
 
 **Check your model first.** On the original software, tap **CONFIG > VERSION**. If you can't confirm your model, stop. The installer can accept the wrong model.
 
-The current download is **Beta 2**. Look for **RR580** in the file names.
+The current download is **Radio Recce SA 2.0 Beta 2**. [Check the version on your radio](docs/Install-Radio-Recce-SA.md#6-check-that-it-worked).
 
 | Pick a task | See which frequencies were active |
 | :---: | :---: |
 | ![Home with Survey, Watch, Hunt, Compare, Spectrum and Settings](docs/images/home.png) | ![Survey result showing 20 active checks out of 25](docs/images/survey-results.png) |
 
-*RR580 screens with simulated readings.* The frequency shows **80%** because it reached the activity level on **20 of 25 checks**. Short signals can come and go between checks, so the percentage can’t tell you how long someone transmitted.
+*Beta 2 screens with simulated readings.* The frequency shows **80%** because it reached the activity level on **20 of 25 checks**. Short signals can come and go between checks, so the percentage can’t tell you how long someone transmitted.
 
 ## What would you like to do?
 
@@ -54,7 +54,7 @@ Human judgment, experience, hands-on experimentation and field testing remain es
 
 ## For developers
 
-[Find your way around the source](BUILDING.md#where-to-find-the-code) · [Build and verify RR580](BUILDING.md) · [Source and notices](BUILDING.md#source-and-notices)
+[Find your way around the source](BUILDING.md#where-to-find-the-code) · [Build and verify Beta 2](BUILDING.md) · [Source and notices](BUILDING.md#source-and-notices)
 
 Radio Recce SA is an independent modification of [Erik Kaashoek’s tinySA firmware](https://github.com/erikkaashoek/tinySA), with upstream contributions from edy555, hugen79, cho45, DiSlord and others. The tinySA name belongs to its respective owner. Please report beta issues here.
 

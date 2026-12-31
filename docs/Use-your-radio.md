@@ -1,6 +1,6 @@
 # Use your radio
 
-**Radio Recce SA Beta 2 (RR580) is for ZS405 and ZS406 only.** Do not install on a ZS407 or tinySA Basic. [Check your model and install](Install-Radio-Recce-SA.md) · [All guides](README.md)
+**Radio Recce SA 2.0 Beta 2 is for ZS405 and ZS406 only.** Do not install on a ZS407 or tinySA Basic. [Check your model and install](Install-Radio-Recce-SA.md) · [All guides](README.md)
 
 ## Start here
 

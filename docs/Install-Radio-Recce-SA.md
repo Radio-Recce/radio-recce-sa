@@ -1,10 +1,10 @@
 # Install Radio Recce SA on your tinySA
 
-This guide is for **Beta 2**. You'll see **RR580** in the file names and on the radio. That's the version number.
+This guide is for **Radio Recce SA 2.0 Beta 2**. If **About device** already shows **RR580-SAT3**, you have Beta 2. No update is needed.
 
 > **Install and use this beta at your own risk.** You could lose saved work, damage the radio, or leave it unable to start. Back up your files and settings first. We provide no warranty and limit liability as described in the [license](https://github.com/Radio-Recce/radio-recce-sa/blob/main/COPYING#L589-L618), where the law allows.
 
-[Print the installation guide (PDF)](https://github.com/Radio-Recce/radio-recce-sa/releases/download/v2.0.0-beta.2/Install-Radio-Recce-SA-Beta-2.pdf)
+[Print the installation guide (PDF)](https://github.com/Radio-Recce/radio-recce-sa/releases/download/v2.0.0-beta.2/RadioRecce-SA-Installation-Guide.pdf)
 
 ## Can I install it?
 
@@ -46,12 +46,12 @@ Save any work in progress. Write down the start and stop frequencies on your scr
 
 ## 3. Get the two download files
 
-Open [Beta 2 on GitHub](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.2). Under **Assets**, download these two files into the same folder. Skip both **Source code** files. If the names don't match, stop.
+Open [Beta 2 on GitHub](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.2). Save the two files listed below in the same folder. Skip the older filenames and both **Source code** downloads.
 
 | File | What it's for |
 | --- | --- |
-| **RadioRecceSA-RR580.zip** | The update, the on-screen Help pages and the startup picture. |
-| **RR580.sha256** | A short text file that lets you check the download. It stays on your computer. |
+| **RadioRecce-SA-2.0-Beta-2.zip** | The update, the on-screen Help pages and the startup picture. |
+| **RadioRecce-SA-2.0-Beta-2.sha256** | A short text file that lets you check the download. It stays on your computer. |
 
 ### Check the download before opening it
 
@@ -65,8 +65,8 @@ Open the folder with the two downloads. Right-click an empty spot and select **O
 ```powershell
 & {
 $ErrorActionPreference = 'Stop'
-$expected = ((Get-Content -LiteralPath .\RR580.sha256 -TotalCount 1) -split '\s+')[0]
-$actual = (Get-FileHash -LiteralPath .\RadioRecceSA-RR580.zip -Algorithm SHA256).Hash
+$expected = ((Get-Content -LiteralPath .\RadioRecce-SA-2.0-Beta-2.sha256 -TotalCount 1) -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath .\RadioRecce-SA-2.0-Beta-2.zip -Algorithm SHA256).Hash
 if ($actual -eq $expected) { 'Match' } else { 'STOP. Download both files again.' }
 }
 ```
@@ -80,10 +80,10 @@ Continue only if you see **Match**. If you see an error, make sure both files ar
 
 Open Terminal in the download folder. Run the line for your computer.
 
-- Mac · `shasum -a 256 RadioRecceSA-RR580.zip`
-- Linux · `sha256sum RadioRecceSA-RR580.zip`
+- Mac · `shasum -a 256 RadioRecce-SA-2.0-Beta-2.zip`
+- Linux · `sha256sum RadioRecce-SA-2.0-Beta-2.zip`
 
-Compare the first 64 characters with the first line in **RR580.sha256**. Capital letters don't matter. The correct result appears below.
+Compare the first 64 characters with the first line in **RadioRecce-SA-2.0-Beta-2.sha256**. Capital letters don't matter. The correct result appears below.
 
 ```text
 410d370d1ccadc96ab52dcc71b172eada3b771b8d985ea19092d9f6ed6ad9e42
@@ -95,7 +95,7 @@ Compare the first 64 characters with the first line in **RR580.sha256**. Capital
 
 ## 4. Put the files on the memory card
 
-1. Extract the ZIP. On Windows, right-click it and choose **Extract All**. Keep the extracted folder on your computer.
+1. Extract the ZIP. The update inside is named **RR580.bin**. Keep that name. On Windows, right-click it and choose **Extract All**. Keep the extracted folder on your computer.
 2. Open the memory card on your computer as you did in step 2. Copy **RR580.bin** and the entire **RRSA** folder onto the card, even if you plan to install over USB. Keep your existing folders and logs. Merge the folders and replace only the supplied Help and logo files.
 3. Open the card. You should see **RR580.bin** and **RRSA** immediately, without opening another folder first.
 
@@ -156,7 +156,7 @@ We installed this version over USB on one ZS405 and one ZS406. We checked the ca
 
 ## 6. Check that it worked
 
-1. Tap **Home > Settings > Device > About device**. Check your model and look for **RR580-SAT3** in `tinySA4_v1.4-RR580-SAT3-RadioRecceSA`. If Spectrum opens first, tap **Home**.
+1. Tap **Home > Settings > Device > About device**. Check your model. Look for **RR580-SAT3** in the version line. That means **2.0 Beta 2**. If Spectrum opens first, tap **Home**.
 2. Tap **Home > Help**. Missing pages? Check the card layout in step 4. You can fix the card without installing again.
 3. With the cable still joining **CAL** and **RF**, repeat [the self-test](#1-test-your-radio-first). Compare all 14 lines with your photo. If the test pauses, write down the message before continuing. If anything fails, save a photo, check the cable and stop taking measurements. Don't erase calibration to clear a failure.
 4. Once every line passes, switch off and remove the short cable. Turn the radio back on. Check **Settings > Device > Date and time** against a clock showing UTC (world time). Check both the date and time even if there's no warning. Reselect your original frequency range.

@@ -28,7 +28,7 @@ We don't know what caused it or how common it is. We haven't confirmed a faulty 
 
 ## What we verified
 
-One ZS405 and one ZS406 running RR580 each passed all 14 internal tests twice, including a repeat after restart. We also checked each receiver's own 30 MHz reference through the jumper with the input amplifier off. We compared 20 readings with the reference on and six with it off. On each receiver, even the weakest reading with the reference on was more than 40 dB stronger than the strongest nearby reading with it off.
+One ZS405 and one ZS406 running Radio Recce SA 2.0 Beta 2 each passed all 14 internal tests twice, including a repeat after restart. We also checked each receiver's own 30 MHz reference through the jumper with the input amplifier off. We compared 20 readings with the reference on and six with it off. On each receiver, even the weakest reading with the reference on was more than 40 dB stronger than the strongest nearby reading with it off.
 
 These checks show that both test units responded to a known change. They cannot certify absolute accuracy, sensitivity, overload protection or the condition of another receiver. A self-test is separate from level calibration.
 
@@ -46,9 +46,9 @@ Keep transmitters, powered feeds and sources of unknown strength disconnected. A
 <summary>Test results from older software versions</summary>
 
 
-| Version | Evidence |
+| Test build | Evidence |
 | --- | --- |
-| RR572 | One ZS405 and one ZS406 each passed all 14 internal checks twice. This tells us how those two units performed. |
+| 2.0 Beta 1 (build 572) | One ZS405 and one ZS406 each passed all 14 internal checks twice. This tells us how those two units performed. |
 | RR573 and RR576 | We checked 889.8 MHz on the same ZS406 with both radio ports empty. Across 20 accepted sweeps on each version we found no steady peak strong enough to judge. An open input can still pick up nearby signals. |
 | RR573 with CAL connected to RF | On the same ZS406, the built-in 30 MHz signal stayed within a 0.5 dB range across 20 checks. It dropped by more than 43 dB when switched off. The experimental computer check did not flag it as a false peak. |
 | RR576 on one ZS406 | All 14 internal tests passed before and after the update. The median reading for the same 30 MHz signal changed by 0.09 dB. The settings and calibration data stayed unchanged. |

@@ -1,4 +1,6 @@
-# Build RR580-SAT3
+# Build Radio Recce SA 2.0 Beta 2
+
+The radio reports this release as `RR580-SAT3`. The original build commands below produce `RadioRecceSA-RR580.zip`. The public download `RadioRecce-SA-2.0-Beta-2.zip` contains the same bytes and has the same SHA-256. Only the ZIP name on the first line of the download check file changed.
 
 **Target models are ZS405 and ZS406 only. Do not install on the ZS407 or tinySA Basic.**
 

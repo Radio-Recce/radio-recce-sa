@@ -1,6 +1,6 @@
 # Understand results and saved files
 
-For **ZS405 and ZS406** running Beta 2 (RR580). Do not install on ZS407 or tinySA Basic. [Use your radio](Use-your-radio.md) · [All guides](README.md)
+For **ZS405 and ZS406** running Radio Recce SA 2.0 Beta 2. Do not install on ZS407 or tinySA Basic. [Use your radio](Use-your-radio.md) · [All guides](README.md)
 
 - [Which survey should I choose?](#survey-options)
 - [How often did the radio hear a signal?](#understand-the-counts)
@@ -122,7 +122,7 @@ If you changed the date during a run, keep both daily files. The start entry can
 
 | File | What it contains |
 | --- | --- |
-| Survey CSV and RRS | CSV holds the summary. RRS reopens the survey on the same model. RR580 opens RRS2 files. Older RRS1 files cannot be reopened. |
+| Survey CSV and RRS | CSV holds the summary. RRS reopens the survey on the same model. Beta 2 opens RRS2 files. Older RRS1 files cannot be reopened. |
 | REC CSV | One Spectrum session. F rows list frequencies in Hz, S rows hold levels and E rows describe events such as pauses or changes. |
 | SUMMARY.CSV | Watch totals, cutoff, peak and timing. A blank peak means no checks. A blank last hit means no active checks. |
 | WATCH.CSV and WATCH.BAK | The channel list and its previous copy after replacement. |

@@ -1,6 +1,6 @@
 # Radio Recce SA guides
 
-**Beta 2 works with the ZS405 and ZS406. Do not install it on the ZS407 or tinySA Basic.** [How to check your model](Install-Radio-Recce-SA.md#can-i-install-it)
+**Radio Recce SA 2.0 Beta 2 works with the ZS405 and ZS406. Do not install it on the ZS407 or tinySA Basic.** [How to check your model](Install-Radio-Recce-SA.md#can-i-install-it)
 
 | What do you need? | Where to start |
 | --- | --- |
@@ -11,6 +11,6 @@
 | My radio failed a test | [Check your receiver](receiver-checks.md). Know when to stop and what to write down. |
 | I want the original menus back | [Restore the original software](Install-Radio-Recce-SA.md#go-back-to-the-original-software). |
 
-[Print the installation guide (PDF)](https://github.com/Radio-Recce/radio-recce-sa/releases/download/v2.0.0-beta.2/Install-Radio-Recce-SA-Beta-2.pdf)
+[Print the installation guide (PDF)](https://github.com/Radio-Recce/radio-recce-sa/releases/download/v2.0.0-beta.2/RadioRecce-SA-Installation-Guide.pdf)
 
 You can also [report a problem](https://github.com/Radio-Recce/radio-recce-sa/issues/new/choose). Leave out serial numbers, personal details and private recordings.

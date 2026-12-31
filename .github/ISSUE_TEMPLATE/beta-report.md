@@ -1,7 +1,7 @@
 ---
 name: Beta report
 about: Report an installation issue or unexpected behavior on Radio Recce SA
-title: "[RR580] "
+title: "[2.0 Beta 2] "
 ---
 
 **This report will be public.** Remove names, serial numbers, locations and private readings. Keep backups, recordings and device files private.
