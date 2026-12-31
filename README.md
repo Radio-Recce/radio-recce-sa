@@ -1,14 +1,18 @@
 # Radio Recce SA
 
+**ZS405 and ZS406 only. Do not install on ZS407 or tinySA Basic.**
+
+[![Download Latest Beta for ZS405 and ZS406](docs/images/download-latest-beta.svg)](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.2)
+
+[Installation guide](docs/Install-Radio-Recce-SA.md) · [Why the ZS407 is on hold](docs/receiver-checks.md#why-the-zs407-is-on-hold)
+
 **[SIGINT for Mere Mortals](https://radiorecce.com/sa/)** · [Try the simulator](https://radiorecce.com/simulator/) · [Field guides](https://radiorecce.com/guides/) · [Report a problem](https://github.com/Radio-Recce/radio-recce-sa/issues/new/choose)
 
 Find out which frequencies are busy, watch a few channels, or see what changed since your last visit. Radio Recce SA replaces the software on your tinySA. Once installed, it works without a phone or computer.
 
-**Check your model first.** On the original software, tap **CONFIG > VERSION**.
+**Check your model first.** On the original software, tap **CONFIG > VERSION**. If you can't confirm your model, stop. The installer can accept the wrong model.
 
-- **ZS405 or ZS406** · [Install Radio Recce SA](docs/Install-Radio-Recce-SA.md) or [download Beta 2](https://github.com/Radio-Recce/radio-recce-sa/releases/tag/v2.0.0-beta.2). The file name includes **RR580**, the version number.
-- **ZS407 or tinySA Basic** · **Do not install.** Keep the original software. [What happened when we tested two ZS407s](docs/receiver-checks.md#why-the-zs407-is-on-hold)
-- **Unsure?** Stop here. The installer can accept the wrong model. [Try it in your browser](https://radiorecce.com/simulator/) without changing your radio.
+The current download is **Beta 2**. Look for **RR580** in the file names.
 
 | Pick a task | See which frequencies were active |
 | :---: | :---: |

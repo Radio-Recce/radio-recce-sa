@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="36" viewBox="0 0 256 36" role="img" aria-labelledby="title">
+  <title id="title">Download Latest Beta for ZS405 and ZS406</title>
+  <rect width="256" height="36" rx="6" fill="#ffc54a"/>
+  <path d="M20 9v12m-5-5 5 5 5-5M12 22v4h16v-4" fill="none" stroke="#17212a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="37" y="23" font-family="Verdana,Arial,sans-serif" font-size="14" font-weight="bold" fill="#17212a">Download Latest Beta</text>
+  <path d="M218 18h22m-6-6 6 6-6 6" fill="none" stroke="#17212a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
